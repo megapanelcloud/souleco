@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" alt="MegaPanel logo" width="128">
+
 # SoulEco
 
 Enchantments, talismans, skills, custom items and actions for
@@ -137,6 +139,7 @@ dependencies run `scripts/third-party-licenses.py`.
 GPL-3.0-only, see [LICENSE](LICENSE). [NOTICE](NOTICE) names the works SoulEco is derived from,
 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) the libraries in the plugin. No textures, models or
 sounds of the original plugins are included.
+The MegaPanel name and logo are not covered by the GPL-3.0 license.
 
 ---
 Made by [MegaPanel](https://megapanel.cloud/) · Host your Soulshale server now at [megapanel.cloud](https://megapanel.cloud/)
