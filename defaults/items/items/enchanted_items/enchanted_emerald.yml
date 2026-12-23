@@ -1,0 +1,18 @@
+item:
+  item: emerald glint hide_attributes
+  name: "&bEnchanted Emerald"
+  lore: []
+  recipes:
+    recipe:
+      - ""
+      - emerald 32
+      - ""
+      - emerald 32
+      - emerald 32
+      - emerald 32
+      - ""
+      - emerald 32
+      - ""
+
+effects: []
+conditions: []

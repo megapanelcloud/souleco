@@ -1,0 +1,54 @@
+# The name of the file is the id of the enchantment: this one would be `_example`, but files that
+# start with an underscore are not loaded. Folders are only for order.
+#
+# A new enchantment needs a restart of the server, and so does a change of its name, targets,
+# conflicts, rarity, levels or where it can be got. Effects, conditions and the description take
+# effect with /souleco reload.
+
+display-name: "Example" # The name in the game; the colour comes from the type
+description: "Gives a &a%placeholder%%&r and a &a+%damage%&r bonus to damage"
+placeholder: "%level% * 20" # %placeholder% in the description (optional)
+placeholders: # More of them (optional)
+  damage: "%level% * 2"
+type: normal # From types.yml
+
+targets: # What it can be put on and where it works, from targets.yml
+  - sword
+conflicts: # What it does not go together with; `everything` for all others
+  - sharpness
+required: # What an item needs before an anvil adds this one (optional)
+  - unbreaking # id[:lowest level] [remove]. `sharpness:2 remove` takes sharpness off in exchange
+rarity: common # From rarity.yml
+max-level: 4
+
+tradeable: true # Villagers sell it
+discoverable: true # Found in chests, by fishing, on mobs and raiders. Or one by one:
+# discoverable:
+#   chests: true
+#   fishing: true
+#   mob-drops: false
+#   raids: true
+enchantable: true # The enchanting table offers it
+hide-from-enchantgui: false # Not in the GUI and /enchantinfo without `ecoenchants.seehidden`
+no-anvil: false # Items with it cannot be changed in an anvil
+
+# What it does, see docs/effects.md. %level% is its level.
+effects:
+  - id: damage_multiplier
+    args:
+      multiplier: "1 + 0.2 * %level%"
+    triggers:
+      - melee_attack
+  - id: damage_victim
+    args:
+      damage: "2 * %level%"
+    triggers:
+      - melee_attack
+
+# When it does something at all
+conditions: [ ]
+
+# Load it only if other modules of SoulEco are there (skills, items, talismans, actions; names like
+# EcoSkills work, too)
+# dependencies:
+#   - EcoSkills

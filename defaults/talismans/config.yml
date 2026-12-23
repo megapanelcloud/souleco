@@ -1,0 +1,85 @@
+# Talismans: items that work while a player carries them. See docs/talismans.md.
+# The talismans themselves are in the folder `talismans`, one file each.
+
+crafting:
+  # Puts the recipes into every player's recipe book.
+  discover: true
+
+# Where talismans work besides the talisman bag.
+read-inventory: true
+read-enderchest: true
+# Also inside the shulker boxes that lie in one of these places.
+read-shulkerboxes: true
+
+# Only the highest level of a line works: with Archery I, II and III only III does.
+top-level-only: true
+
+# How many different talismans work at once. 0 asks for the permission `talismans.limit.<n>`
+# instead (the highest n up to 100 counts; without one there is no limit).
+talisman-limit: 54
+
+# Talismans and shulker boxes with talismans work in the off hand only (and in the bag).
+offhand-only: false
+
+# Shulker boxes with a talisman inside cannot be placed.
+prevent-talisman-shulker-place: false
+
+# The menu of `/talismans bag`, where only talismans fit in.
+bag:
+  title: "Talisman Bag"
+
+  # How many slots the bag has. 0 asks for the permission `talismans.bagsize.<n>` instead (the
+  # highest n up to 54 counts; without one the bag has every slot the menu can show).
+  size: 0
+
+  # What the slots show that a player does not have.
+  blocked-item: black_stained_glass_pane name:"&cYour talisman bag is not big enough!"
+  blocked-item-lore: []
+
+  # A button that closes the menu. The slots of the bag move around it and around all other
+  # buttons. A button shows only if the menu has enough rows for it.
+  close:
+    enabled: false
+    item: barrier name:"&cClose"
+    location:
+      row: 6
+      column: 5
+
+  # A button that sells one more slot. What a player bought is added to the size above. A bag
+  # without a size limit has nothing to sell.
+  upgrade:
+    enabled: false
+    item: emerald name:"&aBuy a bag slot"
+    lore:
+      - ""
+      - "&fSize: &a%size%&f/&a%max_size%"
+      - "&fPrice: %price%"
+      - ""
+      - "&eClick to buy!"
+    # What it shows once the bag cannot grow any more.
+    max-item: barrier name:"&cYour bag is at its largest size"
+    max-lore: []
+    location:
+      row: 1
+      column: 9
+    # The size up to which slots are sold; the menu shows 54 at most, less the buttons.
+    max-size: 27
+    # The price of the next slot. `%slot%` is the size the bag will have. `type` is `coins`
+    # (the server's economy), another currency of the economy, or `levels` for experience.
+    price:
+      value: "%slot% * 1000"
+      type: coins
+      display: "&a$%value%"
+
+  # Further items in the menu, for example a button back to another menu:
+  # custom-slots:
+  #   - item: arrow name:"&fBack"
+  #     lore: []
+  #     location:
+  #       row: 6
+  #       column: 1
+  #     # Run by the player, or by the console with `console:` in front. Also `right-click`,
+  #     # `shift-left-click` and `shift-right-click`. `%player%` is the player's name.
+  #     left-click:
+  #       - "menu open main"
+  custom-slots: []

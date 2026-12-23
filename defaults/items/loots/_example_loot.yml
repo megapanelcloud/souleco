@@ -1,0 +1,35 @@
+# Extra drops of blocks, mobs or fishing. Files that start with `_`, like this one, are not loaded.
+
+# block: a player breaks one of the blocks. mob: a player kills one of the mobs. fishing: a player
+# catches something.
+type: block
+
+# The blocks or mobs it drops from; `#logs` means a whole tag. Fishing needs none.
+targets:
+  - stone
+  - deepslate
+
+# How often it drops at all, from 0 to 1.
+chance: 0.02
+
+# Whether fortune on the tool multiplies the amounts (blocks only).
+fortune: true
+
+# What drops. Each item has a chance of its own. When fishing, the first one that is rolled takes
+# the place of the catch.
+items:
+  - item: ecoitems:enchanted_diamond
+    chance: 1.0
+    amount: 1 # or a range like 1-3
+
+# Experience on top, a number or a range.
+xp: 1-3
+
+# Where it drops. Leave them out for everywhere.
+# biomes:
+#   - deep_dark
+# worlds:
+#   - world
+
+# What must hold for the player (see docs/effects.md).
+conditions: []

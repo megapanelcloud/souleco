@@ -1,0 +1,130 @@
+# Enchantments. What is marked with (restart) goes into the data pack that registers them with the
+# game and needs a restart; everything else works with /souleco reload.
+
+# The first half of the ids of our enchantments, `souleco:thor`. (restart)
+# For a world where EcoEnchants was used before, set it to `minecraft`: that plugin registered them
+# as `minecraft:thor`, and items lose enchantments the server does not know.
+# Do not change it later: items keep the ids they got.
+namespace: souleco
+
+# Worlds where the enchantments do nothing: world, world_nether, world_the_end or their full ids
+disabled-in-worlds: []
+
+enchanting-table:
+  enabled: true # Whether the table offers our enchantments (restart)
+  maximum-obtainable-level: 30 # The enchanting power at which the highest levels come (restart)
+  cap: 5 # The most enchantments one use of the table gives
+
+villager:
+  enabled: true # Whether villagers sell them (restart)
+
+loot:
+  enabled: true # Whether they are found in loot and on the equipment of mobs (restart)
+
+anvil:
+  cost-exponent: 0.95 # The cost to the power of this, against "Too Expensive!"; 1 for the game's cost
+  enchant-limit: -1 # The most enchantments an anvil puts on an item, -1 for any number
+  use-rework-penalty: true # Whether every use of an anvil makes the next one for the item dearer
+  max-repair-cost: 40 # From this cost on the anvil refuses; -1 for no limit
+  clamp-repair-cost: true # Whether it asks one level less than that instead of refusing
+  color-names: true # Whether &a in names works for players with `ecoenchants.anvil.color`
+
+# Enchanted books from /ecoenchants givebook and giverandombook
+books:
+  descriptions: false # Whether they get the descriptions of their enchantments as lore
+  word-wrap: 32 # The longest line, 0 for no limit
+
+# The page of /enchantinfo
+enchantinfo:
+  rows: 3
+  mask:
+    items:
+      - black_stained_glass_pane
+    pattern: # 1 for the first item, 2 for the second, 0 for none
+      - "111111111"
+      - "111101111"
+      - "111111111"
+  item:
+    row: 2
+    column: 5
+    show-max-level: true # Whether it shows the highest level or the first one, also in the GUI
+    word-wrap: 32 # The longest line, 0 for no limit
+    lore: # Below the description
+      - ""
+      - "&fMax Level: &a%max_level%"
+      - "&fRarity: &a%rarity%"
+      - "&fApplicable to: &a%targets%"
+      - "&fConflicts with: &a%conflicts%"
+      - "&fRequires: &a%required%"
+      - ""
+      - "&fTradeable: &a%tradeable%"
+      - "&fDiscoverable: &a%discoverable%"
+      - "&fDiscoverable (Chests): &a%discoverable_chests%"
+      - "&fDiscoverable (Fishing): &a%discoverable_fishing%"
+      - "&fDiscoverable (Mob Drops): &a%discoverable_mob_drops%"
+      - "&fDiscoverable (Raids): &a%discoverable_raids%"
+      - "&fEnchantable: &a%enchantable%"
+
+# The menu of /ecoenchants gui
+enchant-gui:
+  rows: 6
+  title: "Enchant GUI &7(%page%/%max_page%)"
+  show-vanilla: true # Whether it lists the enchantments of the game, too
+
+  mask:
+    items:
+      - black_stained_glass_pane
+    pattern:
+      - "111101111"
+      - "111111111"
+      - "100000001"
+      - "100000001"
+      - "100000001"
+      - "111111111"
+
+  empty-item: gray_stained_glass_pane name:"" # Where there are no more enchantments
+
+  info:
+    item: player_head name:"&aHow do I use this?" texture:eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjcwNWZkOTRhMGM0MzE5MjdmYjRlNjM5YjBmY2ZiNDk3MTdlNDEyMjg1YTAyYjQzOWUwMTEyZGEyMmIyZTJlYyJ9fX0=
+    lore:
+      - "&fPlace an item in the slot at the top,"
+      - "&fand all the enchantments you can add"
+      - "&fto this item will show up in the"
+      - "&farea below!"
+    row: 1
+    column: 9
+
+  item-row: 1 # The slot for an item
+  item-column: 5
+
+  page-change:
+    sound:
+      enabled: true
+      sound: ui.button.click
+      pitch: 1.0
+      volume: 1.0
+    forwards:
+      item: arrow name:"&fNext Page"
+      item-inactive: gray_dye name:"&7Next Page" # On the last page
+      row: 6
+      column: 6
+    backwards:
+      item: arrow name:"&fPrevious Page"
+      item-inactive: gray_dye name:"&7Previous Page" # On the first page
+      row: 6
+      column: 4
+
+  close-button:
+    enabled: true
+    item: barrier
+    name: "&cClose"
+    lore: [ ]
+    row: 6
+    column: 5
+
+  # Where the enchantments are: the top left corner and the size
+  enchant-area:
+    width: 7
+    height: 3
+    row: 3
+    column: 2

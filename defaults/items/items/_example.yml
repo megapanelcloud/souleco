@@ -1,0 +1,80 @@
+# The file name is the id of the item: `mithril_sword.yml` is `ecoitems:mithril_sword`. Subfolders
+# are fine; each is a category in /ecoitems gui. Files that start with `_`, like this one, are not
+# loaded, but other files can take their settings over with `template: example`.
+
+item:
+  # What it is made of: any item with its options (see "Item strings" in docs/items.md). It can
+  # also be another custom item, such as `ecoitems:mithril`.
+  item: iron_sword hide_attributes
+  name: "<g:#f953c6>Mithril Sword</g:#b91d73>"
+  lore:
+    - "&7Damage: &c12❤"
+    - "&7Attack Speed: &c1.5"
+    - ""
+    - "<g:#f953c6>MITHRIL BONUS</g:#b91d73>"
+    - "&8» &#f953c6Deal 50% more damage in the nether"
+
+  # Item components of the game, written as in commands:
+  # https://minecraft.wiki/w/Data_component_format
+  components:
+    attribute_modifiers:
+      - type: "minecraft:attack_damage"
+        id: "ecoitems:damage"
+        amount: 11 # a player has 1 of its own, so this makes 12
+        operation: "add_value"
+        slot: "mainhand"
+      - type: "minecraft:attack_speed"
+        id: "ecoitems:attack_speed"
+        amount: -2.5 # a player has 4 of its own, so this makes 1.5
+        operation: "add_value"
+        slot: "mainhand"
+
+  # How it is made. Leave the section out for an item without a recipe.
+  recipes:
+    # crafting_table (the default), furnace, blast_furnace, smoker, campfire, stonecutter,
+    # smithing_table, anvil or brewing_stand. All but the crafting table have ingredients of their
+    # own in place of `recipe`; docs/items.md lists them.
+    type: crafting_table
+    give-amount: 1 # how many it makes
+    permission: ecoitems.craft.mithril_sword # who may craft it; leave it out for everyone
+    shapeless: false # true if it does not matter what lies where
+    recipe: # nine slots, row by row; a number behind an item is how many of it are needed
+      - ""
+      - ecoitems:mithril 2
+      - ""
+      - ""
+      - ecoitems:mithril 2
+      - ""
+      - ""
+      - stick
+      - ""
+
+# Where the item has to be for its effects: mainhand (the default), offhand, hands, helmet,
+# chestplate, leggings, boots, armor, any, the number of a slot from 0 to 40, or several of them
+# like "9, 10, mainhand".
+slot: mainhand
+
+# What repairs it at an anvil, a quarter of its durability each.
+repair-items:
+  - ecoitems:mithril
+
+# Whether it stays at its last point of durability in place of breaking. It then breaks no blocks
+# and deals one damage until it is repaired.
+keep-when-broken: false
+
+# One of the files in rarities/. Without it, it has the default of config.yml.
+rarity: rare
+
+# What it does. docs/effects.md has every effect, trigger, filter and condition.
+effects:
+  - id: damage_multiplier
+    args:
+      multiplier: 1.5
+    triggers:
+      - melee_attack
+
+# All of them must hold for the effects to work.
+conditions:
+  - id: in_world
+    args:
+      world: world_the_nether

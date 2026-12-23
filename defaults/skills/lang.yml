@@ -1,0 +1,49 @@
+messages:
+  prefix: "&#ff00ae&lSkills&r &8» &r"
+  not-player: "&cThis command must be run by a player"
+  help: "&f/skills&7, &f/skills <skill>&7, &f/skills top&7, &f/stats&7, &f/ecoskills give|set|reset|recount"
+  use-souleco-reload: "&fUse &a/souleco reload &fto read the configuration of every module again."
+
+  invalid-player: "&cInvalid player!"
+  invalid-skill: "&cInvalid skill!"
+  invalid-skill-stat-magic: "&cInvalid skill, stat or magic ID!"
+  still-loading: "&cYour skills are still being loaded, try again in a moment."
+  failed: "&cCould not change %player%: %problem%"
+  some-failed: "&cThe data of %count% players could not be changed, see the console."
+  reset-player: "&fReset %player%!"
+  recounted-player: "&fRecounted %player%!"
+  gave-skill-xp: "Gave %player% %amount% %obj%&r experience!"
+  gained-skill-xp: "Gave %player% %amount% %obj%&r experience (with notification)!"
+  set-skill-level: "Set %player% %obj%&r level to %amount%!"
+  gave-stat: "Gave %player% %amount% %obj%&r!"
+  set-stat: "Set %player% %obj%&r to %amount%!"
+  gave-magic: "Gave %player% %amount% %obj%&r!"
+  enabled-actionbar: "&fYou have &aenabled &fthe action bar!"
+  disabled-actionbar: "&fYou have &cdisabled &fthe action bar!"
+  enabled-xp-gain-sound: "&fYou have &aenabled &fXP gain sounds!"
+  disabled-xp-gain-sound: "&fYou have &cdisabled &fXP gain sounds!"
+  actionbar-disabled: "&cThe action bar is disabled on this server."
+  leaderboard-disabled: "&cThe leaderboard is disabled on this server."
+  resetting-all-players: "&fResetting all players... (this may take a while)"
+  reset-all-players: "&fReset all players!"
+  recounting-all-players: "&fRecounting all players... (this may take a while)"
+  recounted-all-players: "&fRecounted all players!"
+
+# Shown instead of the name of a skill a player has not reached level 1 in
+learning-skill: "Learning New Skill..."
+
+top-line-format: "%rank%. %player% - %level%"
+top:
+  empty-position: "&cN/A"
+  no-records: "&7Nobody is on the leaderboard yet."
+  format:
+    - "---- Skills Leaderboard ----"
+    - "%lines%"
+
+menu:
+  title: "Your Skills"
+
+stats-gui:
+  title: "Your Stats"
+
+infinity: "∞"

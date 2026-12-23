@@ -1,0 +1,18 @@
+item:
+  item: ender_pearl glint hide_attributes
+  name: "&bEnchanted Ender Pearl"
+  lore: []
+  recipes:
+    recipe:
+      - ""
+      - ender_pearl 4
+      - ""
+      - ender_pearl 4
+      - ender_pearl 4
+      - ender_pearl 4
+      - ""
+      - ender_pearl 4
+      - ""
+
+effects: []
+conditions: []

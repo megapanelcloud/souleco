@@ -1,0 +1,28 @@
+# SoulEco
+#
+# Every module has its own folder next to this file. Files are written once and never changed
+# afterwards, so your edits are safe. `/souleco reload` reads everything again; what is written
+# here under `modules` and new or changed enchantments need a restart.
+
+# Switch a module off and it costs nothing: no commands, no event handlers, no data.
+modules:
+  enchants: true
+  talismans: true
+  skills: true
+  items: true
+  actions: true
+
+# The message when an effect with `send_cooldown_message` is used too early. Empty for none.
+cooldown:
+  message: "&cStill on cooldown for %seconds%s!"
+  action-bar: true
+
+# Named chains any effect can run with `run_chain`:
+#
+# named_chains:
+#   - id: burst
+#     effects:
+#       - id: play_sound
+#         args:
+#           sound: entity.generic.explode
+named_chains: []

@@ -1,0 +1,149 @@
+# Items the enchanting table takes although the game does not let them. Works at once with
+# /souleco reload.
+
+extra-enchantable-items:
+  - "*elytra"
+  - "*shield"
+  - "*flint_and_steel"
+  - "*shears"
+  - "*carrot_on_a_stick"
+  - "*player_head"
+
+# What enchantments can be put on. Changes of `items` need a restart, and so does a new target.
+#
+# slot: where the item must be for its enchantment to work: mainhand, offhand, hands, helmet,
+#   chestplate, leggings, boots, armor, any, a number from 0 to 40, or several: "9, 10, mainhand".
+# items: item ids and tags (`#items_swords` or `#minecraft:swords`), without names or other data.
+#
+# The target `all` stands for everything that can wear out, be worn or have a curse of vanishing,
+# wherever it is in the inventory. Add one with that id to change it.
+
+targets:
+  - id: pickaxe
+    display-name: "Pickaxes"
+    slot: mainhand
+    items:
+      - "#items_pickaxes"
+
+  - id: axe
+    display-name: "Axes"
+    slot: mainhand
+    items:
+      - "#items_axes"
+
+  - id: hoe
+    display-name: "Hoes"
+    slot: mainhand
+    items:
+      - "#items_hoes"
+
+  - id: shovel
+    display-name: "Shovels"
+    slot: mainhand
+    items:
+      - "#items_shovels"
+
+  - id: sword
+    display-name: "Swords"
+    slot: mainhand
+    items:
+      - "#items_swords"
+
+  - id: spear
+    display-name: "Spear"
+    slot: mainhand
+    items:
+      - "#items_spears"
+
+  - id: helmet
+    display-name: "Helmets"
+    slot: armor
+    items:
+      - "#items_head_armor"
+
+  - id: chestplate
+    display-name: "Chestplates"
+    slot: armor
+    items:
+      - "#items_chest_armor"
+
+  - id: leggings
+    display-name: "Leggings"
+    slot: armor
+    items:
+      - "#items_leg_armor"
+
+  - id: boots
+    display-name: "Boots"
+    slot: armor
+    items:
+      - "#items_foot_armor"
+
+  - id: armor
+    display-name: "Armor"
+    slot: armor
+    items:
+      - "#items_head_armor"
+      - "#items_chest_armor"
+      - "#items_leg_armor"
+      - "#items_foot_armor"
+
+  - id: trident
+    display-name: "Tridents"
+    slot: mainhand
+    items:
+      - "*trident"
+
+  - id: bow
+    display-name: "Bows"
+    slot: mainhand
+    items:
+      - "*bow"
+
+  - id: crossbow
+    display-name: "Crossbows"
+    slot: mainhand
+    items:
+      - "*crossbow"
+
+  - id: shears
+    display-name: "Shears"
+    slot: mainhand
+    items:
+      - "*shears"
+
+  - id: shield
+    display-name: "Shields"
+    slot: hands
+    items:
+      - "*shield"
+
+  - id: fishing_rod
+    display-name: "Fishing Rods"
+    slot: mainhand
+    items:
+      - "*fishing_rod"
+
+  - id: flint_and_steel
+    display-name: "Flint and Steels"
+    slot: mainhand
+    items:
+      - "*flint_and_steel"
+
+  - id: carrot_on_a_stick
+    display-name: "Carrots on Sticks"
+    slot: mainhand
+    items:
+      - "*carrot_on_a_stick"
+
+  - id: elytra
+    display-name: "Elytra"
+    slot: armor
+    items:
+      - "*elytra"
+
+  - id: mace
+    display-name: "Mace"
+    slot: mainhand
+    items:
+      - "*mace"

@@ -1,0 +1,70 @@
+name: "Bountiful Harvest"
+placeholders:
+  chance: "(%level% * 8) % 100"
+  multiplier: "floor(%level% * 8 / 100) + 2"
+description: "&a%chance%%&8 chance to get &a%multiplier%x&8 drops from crops"
+
+effects:
+  - id: multiply_drops # Base Multiplier
+    args:
+      multiplier: "floor(%level% * 8 / 100) + 1"
+    triggers:
+      - block_item_drop
+    filters:
+      fully_grown: true
+      blocks:
+        - beetroots
+        - carrots
+        - nether_wart
+        - potatoes
+        - wheat
+
+  # Plants that grow as a column have no last stage: what a player placed does not count.
+  - id: multiply_drops # Base Multiplier
+    args:
+      multiplier: "floor(%level% * 8 / 100) + 1"
+    triggers:
+      - block_item_drop
+    filters:
+      player_placed: false
+      blocks:
+        - kelp
+        - kelp_plant
+        - twisting_vines
+        - twisting_vines_plant
+        - weeping_vines
+        - weeping_vines_plant
+
+  - id: multiply_drops # Bonus Multiplier
+    args:
+      chance: "(%level% * 8) % 100"
+      multiplier: "floor(%level% * 8 / 100) + 2"
+    triggers:
+      - block_item_drop
+    filters:
+      fully_grown: true
+      blocks:
+        - beetroots
+        - carrots
+        - nether_wart
+        - potatoes
+        - wheat
+
+  # Plants that grow as a column have no last stage: what a player placed does not count.
+  - id: multiply_drops # Bonus Multiplier
+    args:
+      chance: "(%level% * 8) % 100"
+      multiplier: "floor(%level% * 8 / 100) + 2"
+    triggers:
+      - block_item_drop
+    filters:
+      player_placed: false
+      blocks:
+        - kelp
+        - kelp_plant
+        - twisting_vines
+        - twisting_vines_plant
+        - weeping_vines
+        - weeping_vines_plant
+
+conditions: [ ]

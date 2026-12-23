@@ -1,0 +1,46 @@
+# How rare an enchantment is. Changes need a restart.
+#
+# table-chance: how often it is chosen. The game picks one enchantment at a time among all that fit
+#   by weight, and a fifth of this number is the weight; those of the game itself have 1 (thorns),
+#   2 (mending), 5 (fortune) or 10 (sharpness). It also sets what an anvil asks per level.
+# minimum-level: the enchanting power the first level needs, 1 to 30.
+#
+# Optional, to set the numbers of the game directly:
+#   weight: 6       # 1 to 1024
+#   anvil-cost: 1   # Levels per level of the enchantment
+
+rarities:
+  - id: common
+    display-name: "Common"
+    table-chance: 30
+    minimum-level: 1
+
+  - id: uncommon
+    display-name: "Uncommon"
+    table-chance: 20
+    minimum-level: 5
+
+  - id: rare
+    display-name: "Rare"
+    table-chance: 20
+    minimum-level: 15
+
+  - id: epic
+    display-name: "Epic"
+    table-chance: 10
+    minimum-level: 16
+
+  - id: legendary
+    display-name: "Legendary"
+    table-chance: 8
+    minimum-level: 20
+
+  - id: special
+    display-name: "Special"
+    table-chance: 2
+    minimum-level: 30
+
+  - id: veryspecial
+    display-name: "Very Special"
+    table-chance: 1
+    minimum-level: 30

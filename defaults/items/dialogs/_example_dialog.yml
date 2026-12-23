@@ -1,0 +1,23 @@
+# A dialog of the game: a screen with a text and buttons. The file name is its id. Files that start
+# with `_`, like this one, are not loaded. Show one with
+#   /ecoitems dialog <id> <player>
+
+title: "&6Welcome!"
+
+body:
+  - "&fWelcome to the server."
+  - "&7Pick a kit to get started."
+
+can-close-with-escape: true
+
+# Without buttons the dialog has only the game's own to close it. `%player%` is the name of the
+# player in every command.
+buttons:
+  - label: "&aWarrior"
+    tooltip: "&7Sword and shield"
+    commands: # the player runs these
+      - "kit warrior"
+  - label: "&bArcher"
+    commands: []
+    console-commands: # the console runs these
+      - "give %player% bow"

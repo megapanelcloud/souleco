@@ -1,0 +1,49 @@
+SoulEco
+=======
+
+SoulEco is free software under the GNU General Public License, version 3 (see LICENSE).
+It comes with no warranty.
+
+SoulEco is an independent, native reimplementation for Soulshale. It is not affiliated with,
+endorsed by or supported by Auxilor, and it is not an official port. Please do not ask
+Auxilor for support with it.
+
+Works this project is derived from
+----------------------------------
+The default configuration files under defaults/ and the configuration format, names, texts and
+behaviour they describe come from these plugins, all under the GNU General Public License,
+version 3, Copyright Auxilor and contributors. They were changed for Soulshale and Minecraft
+26.x (see "Differences" in docs/<module>.md).
+
+  EcoEnchants  https://github.com/Auxilor/EcoEnchants  5f78b83d14753f9056d2e30469b48c6834397832
+  Talismans    https://github.com/Auxilor/Talismans    0261cb3c8c64f0dce0749b73bd94e81a691bfe4a
+  EcoSkills    https://github.com/Auxilor/EcoSkills    6e9ff7be3b0214db6bd5ed942cfe977779106e9a
+  EcoItems     https://github.com/Auxilor/EcoItems     4214e81b8e12dc66553b57c840b644bc11b507ec
+  Actions      https://github.com/Auxilor/Actions      c0780e6f19011953e02f9faa11a9b3fd3921fd77
+
+The item lookup and text formats follow the library eco (MIT License, see
+LICENSES/eco-MIT.txt):
+
+  eco          https://github.com/Auxilor/eco          8c7a7f6004ea43b28c4c6ac82204781f190d8888
+
+The effects engine
+------------------
+The upstream plugins run on the effects engine "libreforge", which is under the Business Source
+License 1.1 and not under the GPL. SoulEco has its own engine in src/engine/ and its own names for
+many effects, triggers, conditions and arguments: configurations written for libreforge do not run
+without changes.
+
+No textures, models, sounds or other assets of the upstream projects are included.
+
+Third-party libraries
+---------------------
+  soulshale-plugin, soulshale-abi, soulshale-keys  Apache-2.0  (LICENSES/Apache-2.0.txt)
+      Copyright 2026 Hannes Thöne, https://github.com/hthoene/soulshale
+  yaml-rust2, arraydeque, hashlink, hashbrown, foldhash
+      MIT OR Apache-2.0 (foldhash: Zlib)
+
+The full licence texts of the libraries and of the Rust standard library are in
+THIRD_PARTY_LICENSES.
+
+Minecraft is a trademark of Mojang AB. This project is not an official Minecraft product and is
+not approved by or associated with Mojang or Microsoft.

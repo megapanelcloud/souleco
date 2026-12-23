@@ -1,0 +1,14 @@
+# Warns players above the hotbar when a hit leaves them with little health.
+enabled: false
+
+effects:
+  - id: send_action_bar
+    args:
+      message: "&cYou are badly hurt!"
+      require: "%player_health% - %value% < 6"
+      cooldown: 5
+      send_cooldown_message: false
+    triggers:
+      - take_damage
+
+conditions: []

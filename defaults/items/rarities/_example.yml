@@ -1,0 +1,8 @@
+# A rarity is a few lines at the end of an item's lore. The file name is its id: `common.yml` is
+# `common`. Files that start with `_`, like this one, are not loaded.
+#
+# Rarities are shown only when `rarity.enabled` is on in config.yml. An item names its own with
+# `rarity: common`.
+
+lore:
+  - "&a&lCOMMON"

@@ -1,0 +1,51 @@
+# Changelog
+
+## 0.1.2
+
+Changed:
+
+* The lightning of `strike_lightning` (used by Thor, for one) lights no fire, charges no creepers
+  and no longer hurts the player whose effect it is. It deals 5 damage in that player's name within
+  3 blocks of the strike. Like other area damage, it does not run the effects with which SoulEco
+  answers damage taken.
+
+Fixed:
+
+* Protection plugins could not tell who caused the damage of `strike_lightning`, which 0.1.1 did
+  not fix: the server names no one as the cause of damage by lightning.
+* A leftover attribute bonus on a player stopped the new value from being set, with the warning
+  `an attribute: invalid argument`.
+
+## 0.1.1
+
+First published release.
+
+**Incompatible with 0.1.0:** many effects, triggers, conditions, filters and arguments have new
+names, and so has the section of named chains in `config.yml`. `docs/effects.md` lists the names.
+The console names everything it does not know, with file and place. Defaults already written are not
+changed: delete the files you did not edit, or adjust them.
+
+Fixed:
+
+* Placed ores, logs and ancient debris could be multiplied after a piston moved them, or without
+  the module `skills`. Placed kelp and vines could be multiplied by harvesting.
+* Soulbound items were lost by leaving on the death screen.
+* `repair_item` of skills did not repair the damaged item.
+* A named chain that runs itself crashed the server.
+* Area damage and lightning had no player as their cause, so protection plugins could not tell.
+* Large radius mining broke all blocks in one tick; it now breaks at most 256 a tick.
+* Recipe permissions could be passed by a double click in a furnace, and changed the default of
+  permissions of other plugins.
+* Placeholder answers of other plugins could shift command arguments or add tags to messages.
+* Recipes stayed after the plugin was reloaded.
+* Block click effects ran although another plugin had cancelled the click.
+
+New: warnings for unknown variables, condition arguments, chain modes and settings.
+
+## 0.1.0
+
+First version, for Soulshale 0.1.0-beta.37 (Minecraft 26.4.1).
+
+* Modules: enchants, talismans, skills, items and actions, each of which can be switched off.
+* One event-driven effects engine for all of them, see `docs/effects.md`.
+* Placeholders for soulshale-placeholders.

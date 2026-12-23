@@ -1,0 +1,18 @@
+item:
+  item: cobblestone glint hide_attributes
+  name: "&bEnchanted Cobblestone"
+  lore: []
+  recipes:
+    recipe:
+      - ""
+      - cobblestone 32
+      - ""
+      - cobblestone 32
+      - cobblestone 32
+      - cobblestone 32
+      - ""
+      - cobblestone 32
+      - ""
+
+effects: []
+conditions: []

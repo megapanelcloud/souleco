@@ -1,0 +1,53 @@
+# A tool with its own speed and durability. See _example.yml for every setting; this file is not
+# loaded.
+
+item:
+  item: netherite_pickaxe glint max_damage:4096
+  name: "<g:#FF0099>Hardened Netherite Pickaxe</g:#493240>"
+  components:
+    # https://minecraft.wiki/w/Data_component_format#tool
+    tool:
+      default_mining_speed: 1.0 # for blocks no rule names
+      damage_per_block: 1 # the durability a block costs
+      rules:
+        - blocks: "#minecraft:mineable/pickaxe" # a block, a list of blocks or a tag
+          speed: 45.8
+          correct_for_drops: true
+        - blocks: "#minecraft:incorrect_for_netherite_tool"
+          speed: 1.0
+          correct_for_drops: false # whether these blocks drop something
+  lore:
+    - "&7A pickaxe made from hardened netherite."
+    - "&7Mines blocks much faster than a regular netherite pickaxe."
+    - ""
+    - "<g:#FF0099>HARDENED BONUS</g:#493240>"
+    - "&8» &#FF0099Mines blocks faster"
+    - "&8» &#FF0099Has 4096 durability"
+  recipes:
+    type: crafting_table
+    give-amount: 1
+    permission: ecoitems.craft.hardened_netherite_pickaxe
+    shapeless: false
+    recipe:
+      - netherite_ingot
+      - netherite_ingot
+      - netherite_ingot
+      - netherite_ingot
+      - netherite_pickaxe
+      - netherite_ingot
+      - netherite_ingot
+      - netherite_ingot
+      - netherite_ingot
+
+slot: mainhand
+
+rarity: rare
+
+effects:
+  - id: autosmelt
+    args:
+      drop_xp: true
+    triggers:
+      - block_item_drop
+
+conditions: []

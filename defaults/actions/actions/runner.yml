@@ -1,0 +1,13 @@
+# A permanent effect: players with a permission run faster by day.
+enabled: false
+
+effects:
+  - id: movement_speed_multiplier
+    args:
+      multiplier: 1.1
+
+conditions:
+  - id: holds_permission
+    args:
+      permission: actions.runner
+  - id: is_day

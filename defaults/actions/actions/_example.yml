@@ -1,0 +1,28 @@
+# An action is a set of effects every player always has. The file name is its id:
+# `coins_on_kill.yml` is `coins_on_kill`. Subfolders are fine. Files that start with `_`, like
+# this one, are not loaded. The other files here are examples that are switched off.
+
+# Whether the action works at all.
+enabled: true
+
+# What it does and when. See docs/effects.md for every effect, trigger and filter.
+effects:
+  - id: give_money
+    args:
+      # A number or a calculation.
+      amount: "0.25 * %victim_max_health%"
+      # In percent; leave it out to run every time.
+      chance: 50
+    triggers:
+      - kill
+    filters:
+      not_entities:
+        - player
+
+# When it works: all of them must hold. `%actions_<id>_is_met%` tells other plugins whether they
+# do (1 or 0).
+conditions:
+  - id: in_world
+    args:
+      worlds:
+        - world

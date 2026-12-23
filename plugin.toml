@@ -1,0 +1,10 @@
+id = "souleco"
+name = "SoulEco"
+version = "0.1.2"
+api = "1.0"
+library = "souleco"
+threading = "concurrent"
+soft-depends = ["soulshale-placeholders"]
+uses = ["files"]
+description = "Enchantments, talismans, skills, custom items and actions on one shared, event-driven effects engine."
+authors = ["SoulEco contributors"]

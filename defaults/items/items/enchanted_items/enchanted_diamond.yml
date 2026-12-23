@@ -1,0 +1,18 @@
+item:
+  item: diamond glint hide_attributes
+  name: "&bEnchanted Diamond"
+  lore: []
+  recipes:
+    recipe:
+      - ""
+      - diamond 32
+      - ""
+      - diamond 32
+      - diamond 32
+      - diamond 32
+      - ""
+      - diamond 32
+      - ""
+
+effects: []
+conditions: []

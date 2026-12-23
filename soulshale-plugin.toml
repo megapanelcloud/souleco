@@ -1,0 +1,5 @@
+#:schema https://soulshale.org/schemas/soulshale-plugin-1.json
+format = 1
+name = "SoulEco"
+description = "Enchantments, talismans, skills, custom items and actions on one effects engine. A native port of five GPL-3.0 plugins by Auxilor."
+category = "gameplay"

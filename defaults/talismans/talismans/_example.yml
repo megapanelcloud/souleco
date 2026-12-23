@@ -1,0 +1,47 @@
+# A talisman is one file here; its id is the file name, so `archery_2.yml` is `archery_2`.
+# Subfolders are fine. Files that start with `_`, like this one, are not loaded.
+# Everything is explained in docs/talismans.md.
+
+# What the item is called, and the lines below its name.
+name: "&aExample Talisman I"
+description:
+  - "&8Deal 10% more damage with bows"
+
+# The talisman this one is the next level of. With `top-level-only` in config.yml only the
+# highest level a player carries works. Leave it out for a talisman without levels.
+higherLevelOf: archery_1
+
+# Any item: a material, a custom item or a head with a texture.
+item: "player_head texture:eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDBmOGRmYTVlZmM3NTYzMGNlMGRmNDBhNDliOGY1OWJjMjIyMTRkZTk3ZTNmYjQ0YjNjNTZlOGE5YzhhNTZiNiJ9fX0="
+
+# Whether it can be crafted, by whom and from what. The recipe has nine slots, row by row; an
+# empty text is an empty slot, and `a ? b` takes the first item that exists on this server.
+# With `shapeless: true` the order does not matter. Leave the permission out to let everyone
+# craft it.
+craftable: true
+recipe-permission: talismans.craft.example
+shapeless: false
+recipe:
+  - bow
+  - crossbow
+  - bow
+
+  - crossbow
+  - ecoitems:talisman_core_1 ? ender_eye
+  - crossbow
+
+  - bow
+  - crossbow
+  - bow
+
+# What it does while it is carried, see docs/effects.md. `%level%` is 1 for the lowest talisman
+# of a line, 2 for the next one and so on.
+effects:
+  - id: damage_multiplier
+    args:
+      multiplier: 1.1
+    triggers:
+      - bow_attack
+
+# All of them must hold for the effects to work.
+conditions: []

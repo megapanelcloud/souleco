@@ -1,0 +1,5 @@
+messages:
+  prefix: "&#8fd3ff&lSoulEco &8» &r"
+  about: "&fSoulEco &7%version%&f with &7%modules%"
+  reloaded: "&aReloaded in %time% ms: &f%loaded%"
+  reloaded-with-problems: "&eReloaded in %time% ms with %problems% problems (see the console): &f%loaded%"

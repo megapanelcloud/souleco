@@ -1,0 +1,14 @@
+# Coins for every monster: the more health it has, the more. Needs an economy plugin.
+enabled: false
+
+effects:
+  - id: give_money
+    args:
+      amount: "0.25 * %victim_max_health%"
+    triggers:
+      - kill
+    filters:
+      entities:
+        - monsters
+
+conditions: []

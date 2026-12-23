@@ -1,0 +1,27 @@
+# The types of enchantments: their colour and how many of one type an item can have.
+# Changes need a restart.
+
+types:
+  - id: normal
+    format: "&7" # In front of the name of its enchantments
+    limit: -1 # The most enchantments of this type on one item, -1 for any number
+    high-level-bias: 0 # 0 to 1: how much harder high levels are to get from the enchanting table
+    no-grindstone: false # Whether a grindstone leaves them on the item
+
+  - id: curse
+    format: "&c"
+    limit: -1
+    high-level-bias: 0
+    no-grindstone: true
+
+  - id: spell
+    format: "<gradient:#0575E6:#1E3FBA>"
+    limit: 1
+    high-level-bias: 0.5
+    no-grindstone: false
+
+  - id: special
+    format: "<gradient:#FB57EC:#EF1DEC>"
+    limit: 1
+    high-level-bias: 0.7
+    no-grindstone: false

@@ -1,0 +1,144 @@
+# SoulEco
+
+Enchantments, talismans, skills, custom items and actions for
+[Soulshale](https://soulshale.org), as one native plugin. **SoulEco is not a money or economy
+plugin**: the name stands for the plugins it brings over.
+
+![The enchantment menu of SoulEco](docs/images/enchants.png)
+
+> [!TIP]
+> **Need a Minecraft server?** Host your Soulshale server at [MegaPanel](https://megapanel.cloud/): free Soulshale package, plugins, console and backups in one panel.
+
+SoulEco is a reimplementation of five GPL-3.0 Paper plugins by **Auxilor** for Soulshale, after
+their configuration files: [EcoEnchants](https://github.com/Auxilor/EcoEnchants),
+[Talismans](https://github.com/Auxilor/Talismans),
+[EcoSkills](https://github.com/Auxilor/EcoSkills), [EcoItems](https://github.com/Auxilor/EcoItems)
+and [Actions](https://github.com/Auxilor/Actions). It is written in Rust on one shared,
+event-driven effects engine. It is an independent project, not affiliated with or supported by
+Auxilor. [NOTICE](NOTICE) has the details.
+
+| Talisman bag | Skills | Custom items |
+|---|---|---|
+| ![Talisman bag](docs/images/talisman-bag.png) | ![Skills menu](docs/images/skills.png) | ![Item menu](docs/images/items.png) |
+
+<sub>Screenshots from a Soulshale 0.1.0-beta.37 test server, taken with the open-source Minecraft web
+client, which draws player heads without their textures.</sub>
+
+| Module | What | Docs |
+|---|---|---|
+| enchants | 100 new enchantments, as real enchantments of the game: table, books, anvil, loot, villagers | [enchants](docs/enchants.md) |
+| talismans | Items with passive effects that work while carried, with a talisman bag | [talismans](docs/talismans.md) |
+| skills | Skills that level up by playing, stats, magic, leaderboards | [skills](docs/skills.md) |
+| items | Custom items with effects, recipes and rarities | [items](docs/items.md) |
+| actions | Your own "when this happens, do that" rules | [actions](docs/actions.md) |
+
+All of them use the same [effects, triggers, filters and conditions](docs/effects.md).
+
+## Requirements
+
+* Soulshale 0.1.0-beta.37 (Minecraft 26.4.1) or a later version with the same plugin API
+* Optional: [soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders) for
+  placeholders in other plugins, an economy plugin for the effects with money, a permissions
+  plugin
+
+## Installation
+
+1. Put `souleco-<version>.soul` into the `plugins` folder and start the server.
+2. The default configuration appears in `plugins/souleco`.
+3. Change what you like and run `/souleco reload`. New enchantments and switched modules need a
+   restart; the console says so.
+
+Do you come from the Paper plugins? Copy your definitions into the folder of the module and read
+the console: it names everything SoulEco does not know, with file and place. SoulEco has its own
+names for many effects, triggers, conditions and arguments, so **configurations written for
+libreforge do not run without changes**. See [Coming from the Paper plugins](docs/migration.md).
+
+## Configuration
+
+```
+plugins/souleco/
+  config.yml            which modules run, cooldown message, named chains
+  core/lang.yml         messages
+  <module>/config.yml   settings of a module
+  <module>/lang.yml     its messages
+  <module>/<folder>/    one file per enchantment, talisman, skill, item or action
+```
+
+Files are written once and never changed afterwards. A file that starts with `_` is an example and
+is not loaded. A mistake in one file never stops the others: it is listed in the console with the
+file, the place and the reason.
+
+A module that is switched off in `config.yml` costs nothing: no commands and no event handlers. What
+players have stays: enchantments and items do nothing until the module is on again.
+
+## Commands and permissions
+
+| Command | Permission | Default |
+|---|---|---|
+| `/souleco` | `souleco.command.souleco` | operators |
+| `/souleco reload` | `souleco.command.reload` | operators |
+
+Each module has its own commands. They keep the permissions of the original plugins, so existing
+groups go on working. See the docs of the module.
+
+## Placeholders
+
+With [soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders) other plugins
+can show these values, and SoulEco resolves their placeholders in its own texts. Each module lists
+all of its placeholders in its docs.
+
+| Placeholder | Answer | Example |
+|---|---|---|
+| `%ecoskills_<id>%` | Level of a skill, stat or effect | `%ecoskills_mining%` → `14` |
+| `%ecoskills_<skill>_percentage_progress%` | Progress to the next level | `%ecoskills_mining_percentage_progress%` |
+| `%ecoskills_leaderboard_rank%` | Place by total level | `3` |
+| `%talismans_active%`, `%talismans_limit%` | Talismans at work, and how many may | `%talismans_active%` → `8` |
+| `%talismans_has_<id>%` | Whether a talisman works now | `%talismans_has_immunity%` → `1` |
+| `%ecoenchants_<id>_level%` | Level of an enchantment at work | `%ecoenchants_thor_level%` |
+| `%ecoitems_count%`, `%ecoitems_name_<id>%` | How many items there are, the name of one | `%ecoitems_count%` → `6` |
+
+All of them: [skills](docs/skills.md), [talismans](docs/talismans.md),
+[enchants](docs/enchants.md), [items](docs/items.md). Try one with `/papi parse me <placeholder>`.
+
+## Known limitations
+
+* The server does not say which blocks a retracting sticky piston moves. SoulEco then marks every
+  block the piston may have pulled as placed by a player, and keeps the mark at the old place, so a
+  block that stayed or grew there counts as placed too.
+* Sand and gravel that fall lose the mark "placed by a player"; mining them again earns mining XP.
+* Marks of placed blocks made by 0.1.0 are not carried over.
+* After a crash up to five minutes of skill progress are lost.
+* `alt_click` also runs when another plugin cancelled the click.
+
+## Performance
+
+* Work follows events. Effects are found when an item moves, not when something happens, and event
+  handlers no configuration needs are switched off at the server. Timers run only where
+  there is no event: permanent effects with a condition (checked twice a second, only for players who
+  have one), the trigger `static`, the optional action bar of the skills, and saving.
+* Numbers, items, blocks and texts are compiled when the configuration is loaded. While the server
+  runs, nothing is parsed.
+* Files are read and written away from the server's tick.
+* Only online players are kept in memory.
+
+## Building
+
+```sh
+cargo test
+scripts/package.py          # builds and writes dist/souleco-<version>.soul and dist/SHA256SUMS
+```
+
+`rust-toolchain.toml` names the Rust version. For other systems name the targets:
+`scripts/package.py x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu`. After a change of the
+dependencies run `scripts/third-party-licenses.py`.
+
+## Licence
+
+GPL-3.0-only, see [LICENSE](LICENSE). [NOTICE](NOTICE) names the works SoulEco is derived from,
+[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) the libraries in the plugin. No textures, models or
+sounds of the original plugins are included.
+
+---
+Made by [MegaPanel](https://megapanel.cloud/) · Host your Soulshale server now at [megapanel.cloud](https://megapanel.cloud/)
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

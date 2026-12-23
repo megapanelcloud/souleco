@@ -1,0 +1,16 @@
+name: "Second Chance"
+placeholder: "%level% * 0.1"
+description: "&8Items have a &a%placeholder%%&8 chance to instantly repair below &a30&8 durability"
+
+effects:
+  - id: repair_item
+    args:
+      # Asked again for every point of durability lost below 30, so keep it low.
+      chance: "%level% * 0.1"
+      damage: 100000 # Repairs everything
+    filters:
+      item_durability_below: 30
+    triggers:
+      - damage_item
+
+conditions: [ ]

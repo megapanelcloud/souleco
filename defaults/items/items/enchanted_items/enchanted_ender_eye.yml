@@ -1,0 +1,18 @@
+item:
+  item: ender_eye glint hide_attributes
+  name: "&bEnchanted Ender Eye"
+  lore: []
+  recipes:
+    recipe:
+      - ""
+      - ender_eye 4
+      - ""
+      - ender_eye 4
+      - ender_eye 4
+      - ender_eye 4
+      - ""
+      - ender_eye 4
+      - ""
+
+effects: []
+conditions: []

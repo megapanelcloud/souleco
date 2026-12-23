@@ -1,0 +1,91 @@
+# Custom items. `/souleco reload` reads this folder again. See docs/items.md.
+
+# Whether the recipe book shows every recipe from the start.
+discover-recipes: true
+
+# Whether copies players already have follow changes of their definition: when a player joins, picks
+# one up or opens a container with one, and after a reload. Wear, names from an anvil, more
+# enchantments and the data of other plugins stay.
+auto-update-items: true
+
+rarity:
+  # Whether items show their rarity at the end of the lore.
+  enabled: false
+
+  # Whether an empty line goes in front of it.
+  blank-lore-line: true
+
+  # The rarity of items that name none ...
+  default: common
+
+  # ... and whether they show it.
+  display-default: true
+
+# The menu of /ecoitems gui.
+items-gui:
+  rows: 6
+  title: "&7EcoItems (%page%/%max_page%)"
+
+  # Every folder below items/ is a category. With only one, the menu opens with its items at once.
+  category-title: "&7%category% (%page%/%max_page%)"
+  category-item: # looks like the first item of the category
+    name: "&f%category%"
+    lore:
+      - "&7%count% items"
+  # The category of the items that are in no folder.
+  root-category-name: "Other"
+
+  # A button has a row and a column, both from 1, or a list of them:
+  #   locations:
+  #     - { row: 6, column: 1 }
+  #     - { row: 6, column: 9 }
+  back-button:
+    enabled: true
+    item: arrow
+    name: "&fBack"
+    row: 6
+    column: 2
+
+  # The background: each digit of the pattern is one of the items, 0 is nothing.
+  mask:
+    items: []
+    pattern:
+      - "000000000"
+      - "000000000"
+      - "000000000"
+      - "000000000"
+      - "000000000"
+      - "000000000"
+
+  # What fills places without an item.
+  empty-item: air
+
+  page-change:
+    sound:
+      enabled: true
+      sound: ui.button.click
+      pitch: 1.0
+      volume: 1.0
+    backwards:
+      item: arrow name:"&fPrevious Page"
+      row: 6
+      column: 4
+    forwards:
+      item: arrow name:"&fNext Page"
+      row: 6
+      column: 6
+
+  close-button:
+    enabled: true
+    item: barrier
+    name: "&cClose"
+    lore: []
+    row: 6
+    column: 5
+
+  # Where the items are.
+  item-area:
+    width: 7
+    height: 4
+    row: 2
+    column: 2
