@@ -1,6 +1,7 @@
 //! The menus: skills, the levels of a skill, stats. A menu is built when it opens and costs
 //! nothing afterwards.
 
+use crate::core::i18n;
 use std::sync::Arc;
 
 use soulshale_plugin::prelude::*;
@@ -34,7 +35,8 @@ impl Skills {
             return None;
         };
         let name = Player::new(player).name().unwrap_or_default();
-        Some(Viewer { skills: self, config: self.config(), data, player, name })
+        let language = i18n::of(player);
+        Some(Viewer { skills: self, config: self.config(), data, player, name, language })
     }
 
     /// Opens the menu of all skills.
@@ -42,8 +44,9 @@ impl Skills {
         let Some(v) = self.viewer(player) else {
             return Ok(());
         };
-        let gui = v.config.node.get("gui");
-        let mut page = Page::new(gui.i64_or("rows", 6), &v.line(&self.lang.raw("menu.title", &[])));
+        let gui = &v.language.node(v.config.node.get("gui"));
+        let title = self.lang.word(v.language, "menu.title", &[]);
+        let mut page = Page::new(gui.i64_or("rows", 6), &v.line(&title));
         page.mask(gui.get("mask"), &self.engine.items);
         let info = gui.get("player-info");
         for slot in places(info, "location") {
@@ -84,8 +87,9 @@ impl Skills {
         let Some(v) = self.viewer(player) else {
             return Ok(());
         };
-        let gui = v.config.node.get("stats-gui");
-        let mut page = Page::new(gui.i64_or("rows", 6), &v.line(&self.lang.raw("stats-gui.title", &[])));
+        let gui = &v.language.node(v.config.node.get("stats-gui"));
+        let title = self.lang.word(v.language, "stats-gui.title", &[]);
+        let mut page = Page::new(gui.i64_or("rows", 6), &v.line(&title));
         page.mask(gui.get("mask"), &self.engine.items);
         for slot in places(gui.get("player-info"), "location") {
             if let Some(head) = v.head(false) {
@@ -98,10 +102,10 @@ impl Skills {
             let level = v.data.values(|d| d.total(stat.slot)).unwrap_or(0);
             let fill = |line: &str| {
                 text::fill(line, |name| match name {
-                    "stat" => Some(stat.name.clone()),
+                    "stat" => Some(v.language.tr(&stat.name)),
                     "level" => Some(level.to_string()),
                     "level_numeral" => Some(crate::core::util::roman(i64::from(level))),
-                    "description" => Some(stat.description.at(f64::from(level))),
+                    "description" => Some(stat.description.at(v.language, f64::from(level))),
                     _ => stat.description.value(name, f64::from(level)),
                 })
             };
@@ -138,7 +142,7 @@ impl Skills {
         let Some(skill) = v.config.skill(slot) else {
             return Ok(());
         };
-        let gui = v.config.node.get("level-gui");
+        let gui = &v.language.node(v.config.node.get("level-gui"));
         let progression_node = gui.get("progression-slots");
         let slots = progression(&progression_node.get("pattern").strings());
         let now = v.progress(skill);
@@ -146,7 +150,8 @@ impl Skills {
         let per_page = slots.len().max(1);
         let pages = most.div_ceil(per_page).max(1);
         let shown = page.unwrap_or_else(|| (now.level as usize).div_ceil(per_page)).clamp(1, pages);
-        let title = skill.level_title.clone().unwrap_or_else(|| gui.str_or("title", "%skill%"));
+        let own = skill.level_title.as_deref().map(|t| v.language.tr(t));
+        let title = own.unwrap_or_else(|| gui.str_or("title", "%skill%"));
         let title = text::fill(&title, |name| match name {
             "page" => Some(shown.to_string()),
             "max_page" => Some(pages.to_string()),

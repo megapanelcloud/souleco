@@ -1,5 +1,6 @@
 //! Effects on the player: health, experience, money, items, movement, messages.
 
+use crate::core::i18n;
 use soulshale_plugin::Sender;
 use soulshale_plugin::prelude::*;
 use soulshale_plugin::services::Economy;
@@ -108,6 +109,7 @@ fn message(engine: &Engine, id: &'static str, show: fn(Player, soulshale_plugin:
     engine.register_effect(id, move |args| {
         let template = args.need_text("message")?;
         run(move |t| {
+            let template = i18n::of(t.data.player).tr(&template);
             show(
                 Player::new(t.data.player),
                 text::colored(&fill(t, &template, Goes::Chat).unwrap_or_default()),
@@ -293,13 +295,11 @@ fn messages(engine: &Engine) {
         let times = [args.num("fade_in", 10.0), args.num("stay", 70.0), args.num("fade_out", 20.0)];
         run(move |t| {
             let [fade_in, stay, fade_out] = times.each_ref().map(|n| ticks(n.eval(t)));
-            Player::new(t.data.player).title(
-                &text::colored(&fill(t, &title, Goes::Chat).unwrap_or_default()),
-                &text::colored(&fill(t, &subtitle, Goes::Chat).unwrap_or_default()),
-                fade_in,
-                stay,
-                fade_out,
-            )?;
+            let language = i18n::of(t.data.player);
+            let line = |template: &str| {
+                text::colored(&fill(t, &language.tr(template), Goes::Chat).unwrap_or_default())
+            };
+            Player::new(t.data.player).title(&line(&title), &line(&subtitle), fade_in, stay, fade_out)?;
             Ok(true)
         })
     });

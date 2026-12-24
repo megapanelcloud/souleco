@@ -4,6 +4,7 @@
 //! came together until it runs: at once for the first gain, then four times a second at most. So
 //! breaking a whole vein costs one action bar message.
 
+use crate::core::i18n;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -27,6 +28,8 @@ const PAUSE_TICKS: u64 = 5;
 const TOGETHER: Duration = Duration::from_secs(3);
 /// So long the permanent action bar leaves a message about experience alone.
 const READ: Duration = Duration::from_millis(1500);
+/// So long it leaves an action bar message of somebody else alone.
+const FOREIGN: Duration = Duration::from_secs(3);
 /// Of more new levels at once only the last one is announced.
 const ANNOUNCED: u32 = 5;
 
@@ -61,6 +64,10 @@ pub struct Show {
     /// The timer of the permanent action bar.
     hud: Option<TaskId>,
     hud_last: (String, Option<Instant>),
+    /// Set while a message of the permanent bar is on its way to the client.
+    hud_sent: bool,
+    /// When somebody else last showed something in the action bar.
+    foreign: Option<Instant>,
 }
 
 impl Show {
@@ -191,14 +198,17 @@ impl Skills {
         }
         let first = if risen.to - risen.from > ANNOUNCED { risen.to } else { risen.from + 1 };
         let online = Player::new(player);
+        let language = i18n::of(player);
         for level in first..=risen.to {
-            let lines = Config::unfold(skill, level, &config.settings.level_message);
+            let lines = Config::unfold(language, skill, level, &config.settings.level_message);
             for line in &lines {
-                let _ = online.send(shown(player, &config.about(&self.slots, skill, level, line)));
+                let _ = online.send(shown(player, &config.about(language, &self.slots, skill, level, line)));
             }
         }
         if let Some(title) = &config.settings.level_title {
-            let line = |t: &str| shown(player, &config.about(&self.slots, skill, risen.to, t));
+            let line = |t: &str| {
+                shown(player, &config.about(language, &self.slots, skill, risen.to, &language.tr(t)))
+            };
             let [fade_in, stay, fade_out] = title.times;
             let _ = online.title(&line(&title.title), &line(&title.subtitle), fade_in, stay, fade_out);
         }
@@ -209,7 +219,7 @@ impl Skills {
 
     /// The texts about experience: action bar, boss bar and sound.
     fn show_gain(self: &Arc<Self>, data: &Arc<PlayerData>, config: &Config, skill: &Skill, amount: f64) {
-        let Some((now, quiet)) = data.values(|v| (v.skill(skill.slot), v.quiet)) else {
+        let Some((now, quiet, no_bar)) = data.values(|v| (v.skill(skill.slot), v.quiet, v.no_bar)) else {
             return;
         };
         let settings = &config.settings;
@@ -229,11 +239,12 @@ impl Skills {
                 }
             };
             let progress = skill.curve.progress(now.level, now.xp);
+            let language = i18n::of(data.uuid);
             let line = |template: &str| {
-                let line = text::fill(template, |name| {
+                let line = text::fill(&language.tr(template), |name| {
                     Some(match name {
-                        "skill" if skill.is_known(now.level) => skill.name.clone(),
-                        "skill" => self.lang.raw("learning-skill", &[]),
+                        "skill" if skill.is_known(now.level) => language.tr(&skill.name),
+                        "skill" => self.lang.word(language, "learning-skill", &[]),
                         "current_xp" => nice(now.xp),
                         "required_xp" => self.required(skill, now.level),
                         "gained_xp" => nice(gained),
@@ -241,9 +252,9 @@ impl Skills {
                         _ => return None,
                     })
                 });
-                shown(data.uuid, &config.about(&self.slots, skill, now.level, &line))
+                shown(data.uuid, &config.about(language, &self.slots, skill, now.level, &line))
             };
-            if let Some(message) = &settings.gain_message {
+            if let Some(message) = settings.gain_message.as_ref().filter(|_| !no_bar) {
                 let _ = online.action_bar(line(message));
             }
             if let Some(bar) = &settings.gain_bar {
@@ -334,6 +345,7 @@ impl Skills {
         };
         if data.values(|v| v.no_bar) != Some(false)
             || lock(&data.show).last.is_some_and(|at| at.elapsed() < READ)
+            || lock(&data.show).foreign.is_some_and(|at| at.elapsed() < FOREIGN)
             || (hud.permission
                 && !Player::new(player)
                     .has_permission("ecoskills.enable-persistent-action-bar")
@@ -363,7 +375,22 @@ impl Skills {
                 return;
             }
             show.hud_last = (line.clone(), Some(Instant::now()));
+            show.hud_sent = true;
         }
         let _ = Player::new(player).action_bar(text::colored(&line));
+    }
+
+    /// An action bar message is sent to a player, by anybody.
+    pub fn heard_action_bar(&self, player: Uuid) {
+        if self.config().settings.hud.is_none() {
+            return;
+        }
+        let Some(data) = self.store.get(player) else {
+            return;
+        };
+        let mut show = lock(&data.show);
+        if !std::mem::take(&mut show.hud_sent) {
+            show.foreign = Some(Instant::now());
+        }
     }
 }

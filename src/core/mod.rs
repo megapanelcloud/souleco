@@ -4,6 +4,7 @@
 pub mod expr;
 pub mod files;
 pub mod gui;
+pub mod i18n;
 pub mod inv;
 pub mod lang;
 pub mod lent;

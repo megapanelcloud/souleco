@@ -24,7 +24,7 @@ rarity:
 # The menu of /ecoitems gui.
 items-gui:
   rows: 6
-  title: "&7EcoItems (%page%/%max_page%)"
+  title: "&7Items &8(%page%/%max_page%)"
 
   # Every folder below items/ is a category. With only one, the menu opens with its items at once.
   category-title: "&7%category% (%page%/%max_page%)"

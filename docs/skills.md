@@ -80,6 +80,8 @@ too little.
   and effects to what the skill levels give, so it also takes away what `give` and `set` added.
 * All of them work for players who are offline, except for magic.
 * `reload` only points to `/souleco reload`, which reads all modules again.
+* `toggleactionbar` hides the permanent action bar and the messages about gained XP. The permanent
+  one also waits a few seconds after another plugin or command wrote into the action bar.
 
 More permissions: `ecoskills.xpmultiplier.50percent`, `.double`, `.triple`, `.quadruple` and the
 numbers of `skills.xp-multiplier-permissions` (all off by default, for operators too; the best one

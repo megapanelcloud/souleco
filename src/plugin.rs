@@ -9,6 +9,7 @@ use soulshale_plugin::{Concurrent, Load, Sender, data_dir};
 
 use crate::core::files;
 use crate::core::gui::Menus;
+use crate::core::i18n;
 use crate::core::lang::Lang;
 use crate::core::recipes::Recipes;
 use crate::core::util::{FastMap, lock};
@@ -51,9 +52,12 @@ impl Core {
         let mut notes = std::mem::take(&mut *lock(&self.early));
         let config = files::load(&self.dir, "config.yml", &mut notes);
         self.lang.reload(&self.dir, "core", &mut notes);
+        i18n::reload(&self.dir, &config, &mut notes);
         self.engine.set_settings(&config);
         for (key, _) in config.map() {
-            if !["modules", "cooldown", "named_chains"].contains(&key.as_ref()) {
+            if !["modules", "cooldown", "named_chains", "item-language", "item_language"]
+                .contains(&key.as_ref())
+            {
                 notes.push(format!("config.yml: there is no setting `{key}`"));
             }
         }
@@ -145,7 +149,9 @@ impl ConcurrentPlugin for SoulEco {
         let engine = Engine::new()?;
         Menus::register(load, &engine.menus)?;
         Recipes::register(load, &engine.recipes)?;
+        i18n::reload(&dir, &config, &mut notes);
         events::register(load, &engine)?;
+        readers(load)?;
         let mut modules = Vec::new();
         let on = |name: &str| config.bool_or(&format!("modules.{name}"), true);
         let names: Vec<_> = MODULES.iter().map(|(name, _)| *name).filter(|n| on(n)).collect();
@@ -209,6 +215,20 @@ impl ConcurrentPlugin for SoulEco {
         self.engine.recipes.clear();
         Ok(())
     }
+}
+
+/// Keeps the language of every player.
+fn readers(load: &mut Load<SoulEco, Concurrent>) -> Result<()> {
+    // Sent as the player joins and on every change.
+    load.on::<event::PlayerClientOptions>().handle(|_, _, e| {
+        i18n::set_locale(e.player(), e.locale());
+        Ok(())
+    })?;
+    load.on::<event::PlayerLeave>().priority(Priority::MONITOR).handle(|_, _, e| {
+        i18n::forget(e.player());
+        Ok(())
+    })?;
+    Ok(())
 }
 
 fn commands(load: &mut Load<SoulEco, Concurrent>) -> Result<()> {

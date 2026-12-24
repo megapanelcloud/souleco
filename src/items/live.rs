@@ -1,6 +1,7 @@
 //! What happens to items in the hands of players: updates of outdated ones, items that only look
 //! like their material, and those that do not break.
 
+use crate::core::i18n;
 use std::sync::Arc;
 
 use soulshale_plugin::abi::events::menu_flag;
@@ -190,7 +191,7 @@ impl Items {
     }
 
     fn tell_broken(&self, player: Uuid) -> Result<()> {
-        let line = self.lang.raw("messages.item-broken", &[]);
+        let line = self.lang.word(i18n::of(player), "messages.item-broken", &[]);
         if line.is_empty() {
             return Ok(());
         }

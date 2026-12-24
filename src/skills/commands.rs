@@ -138,7 +138,8 @@ fn shared(command: Cmd, skills: &Arc<Skills>) -> Cmd {
         .then(top)
         .then(Command::literal("toggleactionbar").requires("ecoskills.command.toggleactionbar").executes(
             move |_, _, inv| {
-                if bar.config().settings.hud.is_none() {
+                let settings = &bar.config().settings;
+                if settings.hud.is_none() && settings.gain_message.is_none() {
                     bar.lang.reply(inv, "actionbar-disabled", &[]);
                     return Ok(0);
                 }

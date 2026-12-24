@@ -1,5 +1,5 @@
 messages:
-  prefix: "&#ff00ae&lSkills&r &8» &r"
+  prefix: "&#8fd3ff&lSoulEco &8» &r"
   not-player: "&cThis command must be run by a player"
   help: "&f/skills&7, &f/skills <skill>&7, &f/skills top&7, &f/stats&7, &f/ecoskills give|set|reset|recount"
   use-souleco-reload: "&fUse &a/souleco reload &fto read the configuration of every module again."

@@ -1,5 +1,6 @@
 //! What the configuration says: types, rarities, targets and enchantments.
 
+use crate::core::i18n::Language;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -262,17 +263,24 @@ impl Enchant {
     /// The name with a level, as the game shows it: none for the only level.
     #[must_use]
     pub fn title(&self, level: u32) -> String {
+        self.title_in(Language::English, level)
+    }
+
+    /// [`title`](Self::title) as readers of a language see it.
+    #[must_use]
+    pub fn title_in(&self, language: Language, level: u32) -> String {
+        let name = language.tr(&self.name);
         if level == 0 || (level == 1 && self.max_level == 1) {
-            return self.name.clone();
+            return name;
         }
-        format!("{} {}", self.name, util::roman(i64::from(level)))
+        format!("{name} {}", util::roman(i64::from(level)))
     }
 
     /// The description for a level.
     #[must_use]
-    pub fn describe(&self, level: u32, player: Option<Uuid>) -> String {
+    pub fn describe(&self, language: Language, level: u32, player: Option<Uuid>) -> String {
         let at = f64::from(level);
-        let filled = text::fill(&self.description, |name| {
+        let filled = text::fill(&language.tr(&self.description), |name| {
             if name == "level" {
                 return Some(level.to_string());
             }
@@ -331,7 +339,7 @@ pub mod tests {
         assert_eq!(loaded.len(), 100);
         assert_eq!(book.all.len(), 100 + VANILLA.len());
         for e in &book.all {
-            let text = e.describe(1, None);
+            let text = e.describe(Language::English, 1, None);
             let left = text.replace("%ecoskills_", "");
             assert!(e.own || !e.changes.any(), "{} is changed", e.id);
             assert!(!text.is_empty() && !left.contains("placeholder"), "{}: {text}", e.id);
@@ -339,7 +347,7 @@ pub mod tests {
         let thor = book.find("Thor").unwrap();
         assert_eq!((thor.key.as_str(), thor.title(2).as_str()), ("souleco:thor", "&7Thor II"));
         assert_eq!(
-            thor.describe(4, None),
+            thor.describe(Language::English, 4, None),
             "Gives a &a4%&r chance to strike &a2&r lightning bolts on your opponent"
         );
         assert!(!book.compatible("souleco:one_for_all", "minecraft:sharpness"));

@@ -1,6 +1,8 @@
 //! The menu of the bag.
 
 use super::*;
+use crate::core::i18n;
+use crate::core::yaml::Node;
 
 /// Closes the menu once the click is over.
 pub(super) fn close(_ctx: &Ctx<'_>, player: Uuid) -> Result<()> {
@@ -43,7 +45,9 @@ impl Talismans {
 
         let (stacks, rest) = sorted(ctx, player, shown)?;
 
-        let mut page = Page::new(i64::try_from(rows).unwrap_or(6), &bag.title);
+        let language = i18n::of(player);
+        let icon_of = |node: &Node| gui::icon(&language.node(node), items, |_| None);
+        let mut page = Page::new(i64::try_from(rows).unwrap_or(6), &language.tr(&bag.title));
         let mut all_filled = true;
         let mut show = |page: &mut Page, at: &[u32], icon: Option<ItemStack>| {
             // A slot that takes nothing must not look empty.
@@ -59,9 +63,9 @@ impl Talismans {
                 }
             }
         };
-        show(&mut page, slots.get(shown..).unwrap_or_default(), gui::icon(&bag.blocked, items, |_| None));
+        show(&mut page, slots.get(shown..).unwrap_or_default(), icon_of(&bag.blocked));
         for custom in &bag.custom {
-            show(&mut page, &custom.at, gui::icon(&custom.icon, items, |_| None));
+            show(&mut page, &custom.at, icon_of(&custom.icon));
             for slot in &custom.at {
                 let commands = custom.commands.clone();
                 page.action(*slot, move |ctx, player, click| {
@@ -74,7 +78,7 @@ impl Talismans {
             }
         }
         if let Some((at, icon)) = &bag.close {
-            show(&mut page, at, gui::icon(icon, items, |_| None));
+            show(&mut page, at, icon_of(icon));
             for slot in at {
                 page.action(*slot, |ctx, player, _| close(ctx, player));
             }
@@ -89,7 +93,7 @@ impl Talismans {
                 ("bought", has_bought.to_string()),
             ];
             let fill = |name: &str| values.iter().find(|(n, _)| *n == name).map(|(_, v)| v.clone());
-            show(&mut page, &upgrade.at, gui::icon(icon, items, fill));
+            show(&mut page, &upgrade.at, gui::icon(&language.node(icon), items, fill));
             for slot in &upgrade.at {
                 let me = Arc::clone(self);
                 page.action(

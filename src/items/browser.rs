@@ -1,5 +1,6 @@
 //! The menu with all items: folders first, then their items, page by page.
 
+use crate::core::i18n::{self, Language};
 use std::sync::Arc;
 
 use soulshale_plugin::abi::players::sound_source;
@@ -85,8 +86,10 @@ impl Items {
         // A reload may have changed everything since the last page.
         let loaded = self.loaded();
         let browser = &loaded.browser;
-        let config = &browser.config;
+        let language = i18n::of(player);
+        let config = &language.node(&browser.config);
         let folder = view.folder.and_then(|f| browser.folders.get(f));
+        let category = folder.map(|f| language.tr(&f.name)).unwrap_or_default();
         let count = folder
             .map_or_else(|| if view.folder.is_none() { browser.folders.len() } else { 0 }, |f| f.items.len());
         let area = area(config);
@@ -96,8 +99,8 @@ impl Items {
         let mut values = vec![("page", shown.as_str()), ("max_page", all.as_str())];
         let flat = browser.folders.len() <= 1;
         let title = match folder {
-            Some(folder) if !flat => {
-                values.push(("category", &folder.name));
+            Some(_) if !flat => {
+                values.push(("category", &category));
                 config.str_or("category-title", "")
             }
             _ => config.str_or("title", ""),
@@ -111,7 +114,7 @@ impl Items {
                 (Some(folder), _) => {
                     self.item_button(&mut page, *slot, &loaded, folder.items.get(at).map(|id| &**id))
                 }
-                (None, None) => self.folder_button(&mut page, *slot, &loaded, at),
+                (None, None) => self.folder_button(&mut page, *slot, &loaded, at, language),
                 _ => false,
             };
             if !done && let Some(empty) = empty.as_ref().filter(|e| !e.is_empty()) {
@@ -119,12 +122,7 @@ impl Items {
             }
         }
         if !flat && folder.is_some() {
-            self.button(
-                &mut page,
-                config.get("back-button"),
-                &config.clone(),
-                Some(View { folder: None, page: 0 }),
-            );
+            self.button(&mut page, config.get("back-button"), config, Some(View { folder: None, page: 0 }));
         }
         if index > 0 {
             let to = View { page: index - 1, ..view };
@@ -159,7 +157,14 @@ impl Items {
         true
     }
 
-    fn folder_button(self: &Arc<Self>, page: &mut Page, slot: u32, loaded: &Loaded, at: usize) -> bool {
+    fn folder_button(
+        self: &Arc<Self>,
+        page: &mut Page,
+        slot: u32,
+        loaded: &Loaded,
+        at: usize,
+        language: Language,
+    ) -> bool {
         let browser = &loaded.browser;
         let Some(folder) = browser.folders.get(at) else {
             return false;
@@ -169,9 +174,11 @@ impl Items {
             return false;
         };
         let count = folder.items.len().to_string();
-        let values = [("category", folder.name.as_str()), ("count", count.as_str())];
-        let node = browser.config.get("category-item");
-        let lore = node.get("lore").strings();
+        let category = language.tr(&folder.name);
+        let values = [("category", category.as_str()), ("count", count.as_str())];
+        let node = language.node(browser.config.get("category-item"));
+        let mut lore = node.get("lore").strings();
+        lore.extend([String::new(), language.tr("&eClick to open")]);
         let meta = ItemMeta::new()
             .name(crate::core::text::item(&fill_with(&node.str_or("name", "%category%"), &values)))
             .lore(lore.iter().map(|l| crate::core::text::item(&fill_with(l, &values))));

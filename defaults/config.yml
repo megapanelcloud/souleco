@@ -12,6 +12,11 @@ modules:
   items: true
   actions: true
 
+# The language of what is stored on items (names and lore of items, talismans and books, names of
+# the enchantments): en or de. Chat, menus and action bar follow the language of each player's
+# game. A change needs a restart.
+item-language: en
+
 # The message when an effect with `send_cooldown_message` is used too early. Empty for none.
 cooldown:
   message: "&cStill on cooldown for %seconds%s!"

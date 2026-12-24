@@ -1,11 +1,13 @@
 //! What is told about an enchantment.
 
 use super::*;
+use crate::core::i18n::{self, Language};
 
 impl Enchants {
     /// `%ecoenchants_<params>%`: everything from memory.
     pub(super) fn placeholder(&self, player: Option<Uuid>, params: &str) -> Option<String> {
         let live = self.live();
+        let language = i18n::of_reader(player);
         if params == "count" {
             return Some(live.book.own().count().to_string());
         }
@@ -19,10 +21,10 @@ impl Enchants {
             };
             return Some(match name {
                 "max_level" => live.max_level(e).to_string(),
-                "name" => e.name.clone(),
+                "name" => language.tr(&e.name),
                 "type" => e.kind.id.clone(),
-                "rarity" => e.rarity.name.clone(),
-                "description" => e.describe(live.max_level(e), None),
+                "rarity" => language.tr(&e.rarity.name),
+                "description" => e.describe(language, live.max_level(e), None),
                 _ => {
                     let (holder, _) = live.holders.get(e.key.as_str())?;
                     let set = self.engine.player(player?)?.active();
@@ -35,8 +37,14 @@ impl Enchants {
     }
 
     /// The configured lines about an enchantment for the menus and the console.
-    pub(super) fn about(&self, live: &Live, e: &Enchant, lines: &[String]) -> Vec<String> {
-        let word = |path: &str| self.lang.raw(path, &[]);
+    pub(super) fn about(
+        &self,
+        live: &Live,
+        language: Language,
+        e: &Enchant,
+        lines: &[String],
+    ) -> Vec<String> {
+        let word = |path: &str| self.lang.word(language, path, &[]);
         let list = |names: Vec<String>, none: &str| {
             if names.is_empty() { word(none) } else { names.join("&7, ") }
         };
@@ -46,14 +54,14 @@ impl Enchants {
             let against = |o: &&Arc<Enchant>| {
                 o.key != e.key && (e.conflicts.contains(&o.key) || o.conflicts.contains(&e.key) || o.alone)
             };
-            list(live.book.all.iter().filter(against).map(|o| o.name.clone()).collect(), "no-conflicts")
+            list(live.book.all.iter().filter(against).map(|o| language.tr(&o.name)).collect(), "no-conflicts")
         };
         let required = e.required.iter().filter_map(|r| {
             let o = live.book.get(&r.key)?;
-            Some(o.title(if r.level > 1 { r.level } else { 0 }))
+            Some(o.title_in(language, if r.level > 1 { r.level } else { 0 }))
         });
         let required = list(required.collect(), "no-required");
-        let targets = e.targets.iter().map(|t| t.name.clone()).collect::<Vec<_>>().join(", ");
+        let targets = e.targets.iter().map(|t| language.tr(&t.name)).collect::<Vec<_>>().join(", ");
         // The game's own enchantments do not depend on our switches.
         let (found, sources) = (e.discoverable, &live.book.sources);
         let loot = sources.loot || !e.own;
@@ -63,7 +71,7 @@ impl Enchants {
         let value = |name: &str| {
             Some(match name {
                 "max_level" => max_level.clone(),
-                "rarity" => e.rarity.name.clone(),
+                "rarity" => language.tr(&e.rarity.name),
                 "type" => format!("{}{}", e.kind.format, e.kind.id),
                 "targets" => targets.clone(),
                 "conflicts" => conflicts.clone(),
@@ -78,7 +86,7 @@ impl Enchants {
                 _ => return None,
             })
         };
-        lines.iter().map(|line| text::fill(line, value)).collect()
+        lines.iter().map(|line| text::fill(&language.tr(line), value)).collect()
     }
 
     /// An enchanted book with some enchantments, as the commands give it.
@@ -89,7 +97,9 @@ impl Enchants {
         }
         if live.config.bool_or("books.descriptions", false) {
             let width = menus::width(&live.config, "books.word-wrap");
-            let lines = list.iter().flat_map(|(e, level)| menus::description(e, *level, None, "&8", width));
+            let language = i18n::items();
+            let lines =
+                list.iter().flat_map(|(e, level)| menus::description(e, language, *level, None, "&8", width));
             meta = meta.lore(lines.map(|l| text::item(&l)));
         }
         ItemStack::of("minecraft:enchanted_book", count)?.with(&meta)

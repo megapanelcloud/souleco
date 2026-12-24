@@ -1,6 +1,7 @@
 //! Running blocks of effects through their gates.
 
 use super::*;
+use crate::core::i18n;
 
 /// Whether the item of a trigger is the one in a slot; true for holders without a slot.
 pub(super) fn is_item_of(slot: Slot, t: &Trigger<'_>) -> bool {
@@ -149,7 +150,8 @@ impl Engine {
             return;
         }
         let seconds = left.as_secs_f64().ceil().to_string();
-        let message = text::fill_with(&settings.cooldown_message, &[("seconds", &seconds)]);
+        let template = i18n::of(player).tr(&settings.cooldown_message);
+        let message = text::fill_with(&template, &[("seconds", &seconds)]);
         let message = text::colored(&message);
         let _ = if settings.cooldown_action_bar {
             Player::new(player).action_bar(message)

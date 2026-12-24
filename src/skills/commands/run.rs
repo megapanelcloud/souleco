@@ -1,6 +1,7 @@
 //! What the commands do.
 
 use super::*;
+use crate::core::i18n;
 
 /// An amount as levels.
 #[allow(clippy::cast_possible_truncation, reason = "saturates")]
@@ -112,6 +113,7 @@ impl Skills {
             return 0;
         }
         let sender = inv.sender();
+        let language = i18n::of_reader(inv.player().ok().map(|p| p.uuid()));
         let count = i32::try_from(players.len()).unwrap_or(i32::MAX);
         // Players who are not online are read from their files: away from the tick.
         let started = self.in_order(move |skills| {
@@ -140,7 +142,7 @@ impl Skills {
                 let values = [
                     ("player", &*text::literal(&Skills::name_of(player))),
                     ("amount", &amount),
-                    ("obj", &name),
+                    ("obj", &language.tr(&name)),
                     ("problem", &problem),
                 ];
                 skills.tell(sender, message, &values);
@@ -289,6 +291,7 @@ impl Skills {
         }
         let page = usize::try_from(page.or(number).unwrap_or(1)).unwrap_or(1).max(1);
         let (skills, sender) = (Arc::clone(self), inv.sender());
+        let language = i18n::of_reader(inv.player().ok().map(|p| p.uuid()));
         scheduler::run_async(move || {
             let tops = skills.board.now(&skills);
             let first = (page - 1).saturating_mul(PAGE);
@@ -299,12 +302,12 @@ impl Skills {
                     ("player", &*text::literal(&rank.name)),
                     ("level", &rank.level.to_string()),
                 ];
-                lines.push(skills.lang.raw("top-line-format", &values));
+                lines.push(skills.lang.word(language, "top-line-format", &values));
             }
             if lines.is_empty() {
-                lines.push(skills.lang.raw("top.no-records", &[]));
+                lines.push(skills.lang.word(language, "top.no-records", &[]));
             }
-            for line in skills.lang.lines("top.format") {
+            for line in language.lines(&skills.lang.lines("top.format")) {
                 let shown =
                     if line.contains("%lines%") { lines.as_slice() } else { std::slice::from_ref(&line) };
                 for line in shown {

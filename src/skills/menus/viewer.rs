@@ -1,6 +1,7 @@
 //! What a menu shows of a player.
 
 use super::*;
+use crate::core::i18n::Language;
 
 /// The menu slots of a page of levels, the first level first.
 pub(super) fn progression(pattern: &[String]) -> Vec<u32> {
@@ -86,6 +87,8 @@ pub(super) struct Viewer<'a> {
     pub(super) data: Arc<PlayerData>,
     pub(super) player: Uuid,
     pub(super) name: String,
+    /// The language of the player.
+    pub(super) language: Language,
 }
 
 impl Viewer<'_> {
@@ -118,7 +121,7 @@ impl Viewer<'_> {
     pub(super) fn about(&self, skill: &Skill, level: u32, lines: &[String]) -> Vec<String> {
         let width = usize::try_from(self.config.node.i64_or("gui.skill-icon.line-wrap", 32)).unwrap_or(32);
         let mut out = Vec::new();
-        for line in Config::unfold(skill, level, lines) {
+        for line in Config::unfold(self.language, skill, level, lines) {
             wrap(&self.line(&self.skill_line(skill, level, &line)), width.max(8), &mut out);
         }
         out
@@ -136,7 +139,7 @@ impl Viewer<'_> {
                 _ => return None,
             })
         });
-        self.config.about(&self.skills.slots, skill, level, &line)
+        self.config.about(self.language, &self.skills.slots, skill, level, &line)
     }
 
     pub(super) fn progress(&self, skill: &Skill) -> Progress {
@@ -145,7 +148,7 @@ impl Viewer<'_> {
 
     /// The head of the player with their stats.
     pub(super) fn head(&self, more: bool) -> Option<ItemStack> {
-        let node = self.config.node.get("gui.player-info");
+        let node = &self.language.node(self.config.node.get("gui.player-info"));
         if !node.bool_or("enabled", true) {
             return None;
         }

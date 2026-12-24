@@ -1,5 +1,6 @@
 //! The loaded talismans: their items, effects and lines (`archery_1` to `archery_3`).
 
+use crate::core::i18n;
 use std::sync::Arc;
 
 use soulshale_plugin::prelude::*;
@@ -63,7 +64,9 @@ fn item(
 ) -> std::result::Result<ItemStack, String> {
     let spec = ItemSpec::parse(spec)?;
     let stack = spec.build(&r.compiler.engine.items).ok_or("there is no such item")?;
-    let meta = ItemMeta::new().name(text::item(name)).lore(lore.iter().map(|l| text::item(l)));
+    let language = i18n::items();
+    let lore = lore.iter().map(|l| text::item(&language.tr(l)));
+    let meta = ItemMeta::new().name(text::item(&language.tr(name))).lore(lore);
     let made = stack.with(&meta).and_then(|stack| {
         stack.set_count(1)?;
         lookup::mark(&stack, &format!("{NAMESPACE}:{id}"))?;

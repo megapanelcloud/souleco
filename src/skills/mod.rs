@@ -18,6 +18,8 @@ mod placeholders;
 mod show;
 mod store;
 
+use soulshale_plugin::abi::network::packet_state;
+use soulshale_plugin::network;
 use std::sync::{Arc, OnceLock, RwLock, Weak};
 use std::time::{Duration, Instant};
 
@@ -207,6 +209,7 @@ pub fn start(s: &mut Setup<'_>) -> Result<Arc<dyn Module>> {
     s.engine.register_purse(Arc::new(magic::Costs(Arc::clone(&skills))));
     effects::register(&skills);
     placeholders::register(&skills)?;
+    listen_action_bar(&skills)?;
     commands::register(s.load, &skills)?;
     let (joins, leaves) = (Arc::clone(&skills), Arc::clone(&skills));
     // Before the engine looks for the holders of the player.
@@ -220,6 +223,17 @@ pub fn start(s: &mut Setup<'_>) -> Result<Arc<dyn Module>> {
         Ok(())
     })?;
     Ok(Arc::new(Running(skills)))
+}
+
+/// Notes every action bar message sent to a player, so that the permanent one can step back.
+fn listen_action_bar(skills: &Arc<Skills>) -> Result<()> {
+    let id = network::packet_id(packet_state::PLAY, true, "minecraft:set_action_bar_text")?;
+    let skills = Arc::clone(skills);
+    network::listen(true, packet_state::PLAY, id).handle(move |packet| {
+        skills.heard_action_bar(packet.player());
+        Ok(())
+    })?;
+    Ok(())
 }
 
 /// The module as the plugin sees it.

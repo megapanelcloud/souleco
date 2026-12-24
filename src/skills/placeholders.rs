@@ -1,6 +1,7 @@
 //! `%ecoskills_...%`. Every answer comes from memory; for players who are not on the server, and
 //! while a file is read, levels are 0.
 
+use crate::core::i18n::{self, Language};
 use std::sync::Arc;
 
 use soulshale_plugin::{Result, Uuid};
@@ -116,6 +117,7 @@ impl Skills {
         ending: &str,
     ) -> Option<String> {
         // Names need no player.
+        let language = i18n::of_reader(player);
         let read = |f: &dyn Fn(&Values) -> f64| data.and_then(|d| d.values(f)).unwrap_or(0.0);
         #[allow(clippy::cast_possible_truncation, reason = "levels are small whole numbers")]
         let numeral = |level: f64| roman(level as i64);
@@ -126,8 +128,8 @@ impl Skills {
                 Some(match ending {
                     "" => nice(level()),
                     "_numeral" => numeral(level()),
-                    "_name" => skill.name.clone(),
-                    "_description" => skill.description.at(level()),
+                    "_name" => language.tr(&skill.name),
+                    "_description" => skill.description.at(language, level()),
                     "_current_xp" => nice(now().xp),
                     "_required_xp" => self.required(skill, now().level),
                     "_percentage_progress" => {
@@ -136,7 +138,7 @@ impl Skills {
                     }
                     "_leaderboard_rank" | "_leaderboard_rank_display" => {
                         let rank = self.board.tops(self).of(player?, Some(skill.slot));
-                        self.rank_text(rank, ending.ends_with("display"))
+                        self.rank_text(language, rank, ending.ends_with("display"))
                     }
                     _ => return None,
                 })
@@ -147,12 +149,12 @@ impl Skills {
                 Some(match ending {
                     "" => nice(level()),
                     "_numeral" => numeral(level()),
-                    "_name" => levelled.name.clone(),
-                    "_description" => levelled.description.at(level()),
+                    "_name" => language.tr(&levelled.name),
+                    "_description" => levelled.description.at(language, level()),
                     "_base" if levelled.stat => nice(base()),
                     "_bonus" if levelled.stat => bonus(level() - base()),
                     // Only skills are ranked.
-                    "_leaderboard_rank" => self.lang.raw("top.empty-position", &[]),
+                    "_leaderboard_rank" => self.lang.word(language, "top.empty-position", &[]),
                     _ => return None,
                 })
             }
@@ -161,7 +163,7 @@ impl Skills {
                 Some(match ending {
                     "" => nice(amount()),
                     "_numeral" => numeral(amount()),
-                    "_name" => magic.name.clone(),
+                    "_name" => language.tr(&magic.name),
                     "_limit" => nice(player.map_or(0.0, |p| self.magic_limit(p, magic).floor())),
                     _ => return None,
                 })
@@ -169,11 +171,11 @@ impl Skills {
         }
     }
 
-    fn rank_text(&self, rank: Option<usize>, display: bool) -> String {
+    fn rank_text(&self, language: Language, rank: Option<usize>, display: bool) -> String {
         match rank {
             Some(rank) if display => format!("#{rank}"),
             Some(rank) => rank.to_string(),
-            None => self.lang.raw("top.empty-position", &[]),
+            None => self.lang.word(language, "top.empty-position", &[]),
         }
     }
 
@@ -199,7 +201,8 @@ impl Skills {
         let tops = self.board.tops(self);
         match rest.as_str() {
             "rank" | "rank_display" => {
-                Some(self.rank_text(tops.of(player?, skill), rest.ends_with("display")))
+                let language = i18n::of_reader(player);
+                Some(self.rank_text(language, tops.of(player?, skill), rest.ends_with("display")))
             }
             "tracked" => Some(tops.list(skill).len().to_string()),
             _ => {
@@ -211,7 +214,8 @@ impl Skills {
                     _ => return None,
                 };
                 let found = tops.list(skill).get(place).map(show);
-                Some(found.unwrap_or_else(|| self.lang.raw("top.empty-position", &[])))
+                let none = || self.lang.word(i18n::of_reader(player), "top.empty-position", &[]);
+                Some(found.unwrap_or_else(none))
             }
         }
     }

@@ -1,5 +1,6 @@
 //! The menus: every enchantment, or those that fit an item, and the page about one of them.
 
+use crate::core::i18n::{self, Language};
 use std::sync::{Arc, Mutex};
 
 use soulshale_plugin::prelude::*;
@@ -70,8 +71,15 @@ fn keep_codes(codes: &mut String, word: &str) {
 }
 
 /// The description in lines, in a colour of its own around the values.
-pub fn description(e: &Enchant, level: u32, player: Option<Uuid>, format: &str, width: usize) -> Vec<String> {
-    let text = e.describe(level, player).replace("&r", format);
+pub fn description(
+    e: &Enchant,
+    language: Language,
+    level: u32,
+    player: Option<Uuid>,
+    format: &str,
+    width: usize,
+) -> Vec<String> {
+    let text = e.describe(language, level, player).replace("&r", format);
     wrap(&format!("{format}{text}"), width)
 }
 
@@ -141,7 +149,7 @@ impl Layout {
 
 impl Enchants {
     /// What the menu lists: everything a player may see, or what can be put on an item.
-    fn listed(live: &Live, stack: &ItemStack, hidden: bool) -> Vec<Arc<Enchant>> {
+    fn listed(live: &Live, stack: &ItemStack, hidden: bool, language: Language) -> Vec<Arc<Enchant>> {
         let vanilla = live.config.bool_or("enchant-gui.show-vanilla", true);
         let has = item::read(stack);
         let shown = |e: &&Arc<Enchant>| {
@@ -151,7 +159,7 @@ impl Enchants {
                     || (has.iter().all(|(k, _)| *k != e.key) && live.applies(e, stack, &has)))
         };
         let mut list: Vec<_> = live.book.all.iter().filter(shown).cloned().collect();
-        list.sort_by_cached_key(|e| text::plain(&e.name).to_lowercase());
+        list.sort_by_cached_key(|e| text::plain(&language.tr(&e.name)).to_lowercase());
         list
     }
 
@@ -160,16 +168,21 @@ impl Enchants {
         Player::new(player).has_permission("ecoenchants.seehidden").unwrap_or(false)
     }
 
-    /// The icon of an enchantment with everything about it.
-    fn icon(&self, live: &Live, e: &Enchant, level: u32, player: Uuid) -> Result<ItemStack> {
+    /// The icon of an enchantment with everything about it; `more` says that a click shows the
+    /// page about it.
+    fn icon(&self, live: &Live, e: &Enchant, level: u32, player: Uuid, more: bool) -> Result<ItemStack> {
+        let language = i18n::of(player);
         let node = live.config.get("enchantinfo.item");
         let width = width(node, "word-wrap");
-        let mut lore = description(e, level, Some(player), "&f", width);
-        for line in self.about(live, e, &node.get("lore").strings()) {
+        let mut lore = description(e, language, level, Some(player), "&f", width);
+        for line in self.about(live, language, e, &node.get("lore").strings()) {
             lore.extend(wrap(&line, width));
         }
+        if more {
+            lore.extend([String::new(), language.tr("&eClick for details")]);
+        }
         let mut meta = ItemMeta::new()
-            .name(text::item(&e.title(level)))
+            .name(text::item(&e.title_in(language, level)))
             .lore(lore.iter().map(|l| text::item(l)))
             .hide("minecraft:stored_enchantments");
         if live.knows(e) {
@@ -195,11 +208,22 @@ impl Enchants {
         let live = self.live();
         let level =
             level.map_or_else(|| Self::shown_level(&live, e), |l| l.clamp(1, live.max_level(e).max(1)));
+        let language = i18n::of(player);
         let gui = live.config.get("enchantinfo");
-        let mut page = Page::new(gui.i64_or("rows", 3), &e.title(level));
+        let mut page = Page::new(gui.i64_or("rows", 3), &e.title_in(language, level));
         page.mask(gui.get("mask"), &self.engine.items);
-        for slot in slots(gui.get("item")) {
-            page.set(slot, self.icon(&live, e, level, player)?);
+        // Closing stands in the middle of the last row, unless the page shows the item there.
+        let close = page.rows() * 9 - 5;
+        let taken = slots(gui.get("item"));
+        if !taken.contains(&close) {
+            let meta = ItemMeta::new().name(text::item(&language.tr("&cClose")));
+            page.button(close, ItemStack::of("minecraft:barrier", 1)?.with(&meta)?, |_, player, _| {
+                scheduler::run_on(Owner::of_entity(player), 0, move |ctx| ctx.player(player).close_menu())
+                    .map(|_| ())
+            });
+        }
+        for slot in taken {
+            page.set(slot, self.icon(&live, e, level, player, false)?);
         }
         self.engine.menus.open(ctx, player, page)
     }
@@ -207,11 +231,12 @@ impl Enchants {
     /// Opens the menu of all enchantments.
     pub(super) fn open_gui(self: &Arc<Self>, ctx: &Ctx<'_>, player: Uuid) -> Result<()> {
         let live = self.live();
-        let gui = live.config.get("enchant-gui");
+        let language = i18n::of(player);
+        let gui = &language.node(live.config.get("enchant-gui"));
         let layout = Arc::new(Layout::read(gui, &self.engine.items));
         let nothing = ItemStack::of("minecraft:air", 1)?;
-        let view =
-            View { page: 0, list: Self::listed(&live, &nothing, Self::sees_hidden(player)), item: false };
+        let list = Self::listed(&live, &nothing, Self::sees_hidden(player), language);
+        let view = View { page: 0, list, item: false };
         let mut page = Page::new(gui.i64_or("rows", 6), &layout.title(&view));
         page.mask(gui.get("mask"), &self.engine.items);
         let info = gui.get("info");
@@ -262,7 +287,8 @@ impl Enchants {
             let live = module.live();
             // A book is an enchanted one to be: it fits nothing, so it shows everything.
             let filter = !stack.is_empty() && stack.kind()?.name()? != "minecraft:book";
-            let list = Self::listed(&live, if filter { stack } else { &nothing }, Self::sees_hidden(player));
+            let shown = if filter { stack } else { &nothing };
+            let list = Self::listed(&live, shown, Self::sees_hidden(player), language);
             let changed = {
                 let mut view = lock(&view);
                 let same =
@@ -292,7 +318,7 @@ impl Enchants {
         let first = view.page * layout.area.len();
         for (i, slot) in layout.area.iter().enumerate() {
             let stack = match (view.list.get(first + i), &layout.empty) {
-                (Some(e), _) => self.icon(live, e, Self::shown_level(live, e), player)?,
+                (Some(e), _) => self.icon(live, e, Self::shown_level(live, e), player, true)?,
                 (None, Some(empty)) => empty.try_clone()?,
                 (None, None) => ItemStack::of("minecraft:air", 1)?,
             };

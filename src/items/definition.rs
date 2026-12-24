@@ -1,6 +1,7 @@
 //! Item definitions: every file of `items/` becomes a finished stack, so that giving, crafting or
 //! dropping one is a copy.
 
+use crate::core::i18n;
 use std::sync::Arc;
 
 use soulshale_plugin::item_type;
@@ -265,23 +266,24 @@ fn components(node: &Node, kind: Key, rarity: &[String]) -> Vec<(String, String)
         out.push(("minecraft:attribute_modifiers".to_owned(), snbt::from_node(&Node::List(old))));
     }
     let mut meta = ItemMeta::new();
+    let language = i18n::items();
     if let Some(name) = section.get("name").text() {
         // A potion or written book shows its own name in place of the item name.
         let own = kind.name().is_ok_and(|k| {
             k.ends_with("potion") || k.ends_with("tipped_arrow") || k.ends_with("written_book")
         });
         if own && !section.has("display-name") {
-            meta = meta.name(text::item(&name));
+            meta = meta.name(text::item(&language.tr(&name)));
         } else if !set(&out, "minecraft:item_name") {
-            meta = meta.item_name(text::colored(&name));
+            meta = meta.item_name(text::colored(&language.tr(&name)));
         }
     }
     if let Some(name) = section.get("display-name").text() {
-        meta = meta.name(text::item(&name));
+        meta = meta.name(text::item(&language.tr(&name)));
     }
     let lore = section.get("lore").strings();
     if !lore.is_empty() || !rarity.is_empty() {
-        meta = meta.lore(lore.iter().chain(rarity).map(|l| text::item(l)));
+        meta = meta.lore(lore.iter().chain(rarity).map(|l| text::item(&language.tr(l))));
     }
     out.extend(meta.components().into_iter().map(|(k, v)| (namespaced(&k), v)));
     out

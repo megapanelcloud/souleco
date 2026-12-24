@@ -68,7 +68,7 @@ enchantinfo:
 # The menu of /ecoenchants gui
 enchant-gui:
   rows: 6
-  title: "Enchant GUI &7(%page%/%max_page%)"
+  title: "Enchantments &8(%page%/%max_page%)"
   show-vanilla: true # Whether it lists the enchantments of the game, too
 
   mask:

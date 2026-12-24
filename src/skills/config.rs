@@ -1,5 +1,6 @@
 //! The configuration, compiled: skills, stats, effects, magic types and the settings around them.
 
+use crate::core::i18n::Language;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -61,8 +62,9 @@ impl Described {
 
     /// The text at a level.
     #[must_use]
-    pub fn at(&self, level: f64) -> String {
-        text::fill(&self.text, |name| self.value(name, level).or_else(|| level_text(name, level)))
+    pub fn at(&self, language: Language, level: f64) -> String {
+        let text = language.tr(&self.text);
+        text::fill(&text, |name| self.value(name, level).or_else(|| level_text(name, level)))
     }
 }
 
@@ -326,21 +328,28 @@ impl Config {
     /// Fills the placeholders of a text about a skill at a level: its own ones, and those of its
     /// rewards with the levels it gives them. Others stay.
     #[must_use]
-    pub fn about(&self, slots: &Slots, skill: &Skill, level: u32, line: &str) -> String {
+    pub fn about(&self, language: Language, slots: &Slots, skill: &Skill, level: u32, line: &str) -> String {
         text::fill(line, |name| {
             let at = f64::from(level);
             match name {
-                "skill" => Some(skill.name.clone()),
-                "description" => Some(skill.description.at(at)),
+                "skill" => Some(language.tr(&skill.name)),
+                "description" => Some(skill.description.at(language, at)),
                 _ => {
                     let own = level_text(name, at).or_else(|| skill.description.value(name, at));
-                    own.or_else(|| self.about_reward(slots, skill, level, name))
+                    own.or_else(|| self.about_reward(language, slots, skill, level, name))
                 }
             }
         })
     }
 
-    fn about_reward(&self, slots: &Slots, skill: &Skill, level: u32, name: &str) -> Option<String> {
+    fn about_reward(
+        &self,
+        language: Language,
+        slots: &Slots,
+        skill: &Skill,
+        level: u32,
+        name: &str,
+    ) -> Option<String> {
         let name = name.strip_prefix("ecoskills_")?;
         let (reward, ending) = ["_numeral", "_description", ""].into_iter().find_map(|ending| {
             let reward = self.level_named(slots, name.strip_suffix(ending)?)?;
@@ -352,14 +361,14 @@ impl Config {
         let gives = skill.gives(reward.slot, level);
         Some(match ending {
             "_numeral" => roman(i64::from(gives)),
-            "_description" => reward.description.at(f64::from(gives)),
+            "_description" => reward.description.at(language, f64::from(gives)),
             _ => gives.to_string(),
         })
     }
 
     /// Puts the lines of a many-line placeholder in, each with the indent the placeholder had.
     #[must_use]
-    pub fn unfold(skill: &Skill, level: u32, lines: &[String]) -> Vec<String> {
+    pub fn unfold(language: Language, skill: &Skill, level: u32, lines: &[String]) -> Vec<String> {
         let mut out = Vec::with_capacity(lines.len() + 8);
         for line in lines {
             let with = if line.contains("%rewards%") {
@@ -367,11 +376,11 @@ impl Config {
             } else if line.contains("%gui_lore%") {
                 &skill.lore
             } else {
-                out.push(line.clone());
+                out.push(language.tr(line));
                 continue;
             };
             let indent = &line[..line.len() - line.trim_start().len()];
-            out.extend(with.iter().map(|l| format!("{indent}{l}")));
+            out.extend(with.iter().map(|l| format!("{indent}{}", language.tr(l))));
         }
         out
     }
@@ -403,7 +412,7 @@ mod tests {
                 ("chance".to_owned(), Num::Const(7.0)),
             ],
         };
-        assert_eq!(described.at(2.0), "0.5% of 7 at 2");
+        assert_eq!(described.at(Language::English, 2.0), "0.5% of 7 at 2");
     }
 
     #[test]

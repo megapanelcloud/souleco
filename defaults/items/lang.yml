@@ -1,6 +1,6 @@
 # Colours: &a, &#ff8800, <g:#ff0000>gradient</g:#0000ff>. An empty message is not sent.
 messages:
-  prefix: "&#ff0000&lEcoItems&r &8» &r"
+  prefix: "&#8fd3ff&lSoulEco &8» &r"
   help: "&fUse &a/ecoitems give&f, &agui&f, &atake&f, &adrop&f, &atotem&f, &adialog&f, &arename&f, &arepair&f or &adurability&f."
   reload-hint: "Use &a/souleco reload&f to read the configuration again."
   no-permission: "&cYou don't have permission to do this!"

@@ -1,5 +1,6 @@
 //! `/ecoenchants` and `/enchantinfo`.
 
+use crate::core::i18n::{self, Language};
 use std::sync::Arc;
 
 use soulshale_plugin::prelude::*;
@@ -105,7 +106,8 @@ fn givebook(enchants: &Arc<Enchants>) -> Node {
                 };
                 let list: Vec<_> = list.iter().map(|(e, l)| (&**e, *l)).collect();
                 give(player, e.book_of(&live, &list, amount)?)?;
-                let names: Vec<_> = list.iter().map(|(e, l)| e.title(*l)).collect();
+                let language = i18n::of_reader(inv.player().ok().map(|p| p.uuid()));
+                let names: Vec<_> = list.iter().map(|(e, l)| e.title_in(language, *l)).collect();
                 let name = Player::new(player).name()?;
                 let amount = amount.to_string();
                 let values =
@@ -259,9 +261,11 @@ fn info(enchants: &Arc<Enchants>) -> Node {
                     }
                     let level = level.unwrap_or(1).clamp(1, live.max_level(found).max(1));
                     inv.reply(&text::colored(&found.title(level)))?;
-                    inv.reply(&text::colored(&found.describe(level, None)))?;
+                    inv.reply(&text::colored(&found.describe(Language::English, level, None)))?;
                     let lines = live.config.get("enchantinfo.item.lore").strings();
-                    for line in e.about(&live, found, &lines).iter().filter(|l| !l.is_empty()) {
+                    for line in
+                        e.about(&live, Language::English, found, &lines).iter().filter(|l| !l.is_empty())
+                    {
                         inv.reply(&text::colored(line))?;
                     }
                     Ok(1)
@@ -303,7 +307,12 @@ impl Enchants {
         let level = min + u32::try_from(random_index(span as usize)).unwrap_or(0);
         give(player, self.book_of(&live, &[(e, level)], 1)?)?;
         let name = Player::new(player).name()?;
-        self.lang.reply(inv, "gave-random-book", &[("player", &name), ("enchantment", &e.title(level))]);
+        let language = i18n::of_reader(inv.player().ok().map(|p| p.uuid()));
+        self.lang.reply(
+            inv,
+            "gave-random-book",
+            &[("player", &name), ("enchantment", &e.title_in(language, level))],
+        );
         Ok(1)
     }
 
@@ -338,7 +347,8 @@ impl Enchants {
                 if level > 0 { "added-enchant" } else { "removed-enchant" }
             };
             let name = Player::new(player).name()?;
-            let values = [("enchant", e.title(level)), ("player", name)];
+            let language = i18n::of_reader(if let Sender::Player(p) = sender { Some(p) } else { None });
+            let values = [("enchant", e.title_in(language, level)), ("player", name)];
             let values: Vec<_> = values.iter().map(|(k, v)| (*k, v.as_str())).collect();
             if let Sender::Player(sender) = sender {
                 module.lang.send(sender, done, &values);

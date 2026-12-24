@@ -1,0 +1,8 @@
+# Wordings earlier versions wrote into the files of a server, and what they read as now.
+"&#2d2d2d&lActions&r &8» &r": "&#8fd3ff&lSoulEco &8» &r"
+"&#ff00ae&lSkills&r &8» &r": "&#8fd3ff&lSoulEco &8» &r"
+"&a&lEcoEnchants &r&8» &r": "&#8fd3ff&lSoulEco &8» &r"
+"&#ff0000&lEcoItems&r &8» &r": "&#8fd3ff&lSoulEco &8» &r"
+"&6&lTalismans&r &8» &r": "&#8fd3ff&lSoulEco &8» &r"
+"Enchant GUI &7(%page%/%max_page%)": "Enchantments &8(%page%/%max_page%)"
+"&7EcoItems (%page%/%max_page%)": "&7Items &8(%page%/%max_page%)"

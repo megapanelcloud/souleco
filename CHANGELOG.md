@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.5
+
+New:
+
+* German texts. Chat, menus, action bar and level up messages follow the language of each player's
+  game. `item-language` in `config.yml` (`en` or `de`) sets the language of what is stored on items.
+  Your own wording stays; `translations.yml` in the data folder adds or replaces translations.
+* The enchantment menu says that a click shows more, and the page about an enchantment and the
+  item categories explain themselves. The page about an enchantment has a close button.
+
+Changed:
+
+* New default wording and one prefix, "SoulEco", for all modules. Files that exist are not changed;
+  the old default wording is shown in the new one.
+* `/skills toggleactionbar` also hides the messages about gained XP.
+* The permanent action bar of the skills waits a few seconds after another message in the action
+  bar.
+* Built for Soulshale 0.1.0-beta.38.
+
 ## 0.1.4
 
 **Fixes item loss: Soulbound items were lost on death. Update every server that runs SoulEco.**

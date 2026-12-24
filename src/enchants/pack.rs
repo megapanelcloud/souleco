@@ -5,6 +5,7 @@
 //! from starting: everything here comes from checked values, and references to things that may be
 //! missing sit in tags as optional entries.
 
+use crate::core::i18n;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -108,7 +109,7 @@ fn enchantment(book: &Book, e: &Enchant, exclusive: Option<&str>) -> String {
     let ns = &book.sources.namespace;
     let mut out = format!(
         "{{\n  \"description\":{},\n  \"supported_items\":\"#{ns}:{}\",\n  \"max_level\":{},\n  \"slots\":[{}]",
-        text::json(&e.name),
+        text::json(&i18n::items().tr(&e.name)),
         items_tag(e),
         e.max_level,
         slot_names(e),

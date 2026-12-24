@@ -1,5 +1,5 @@
 messages:
-  prefix: "&6&lTalismans&r &8» &r"
+  prefix: "&#8fd3ff&lSoulEco &8» &r"
   not-player: "&cThis command must be run by a player"
   help: "&fUse &a/talismans bag&f, &agive&f, &abagslots&f or &areload&f."
   no-bag: "&cYou may not open a talisman bag."

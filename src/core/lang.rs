@@ -5,6 +5,7 @@ use std::sync::{Arc, RwLock};
 
 use soulshale_plugin::{Invocation, Text, Uuid};
 
+use crate::core::i18n::{self, Language};
 use crate::core::util::{read, write};
 use crate::core::yaml::Node;
 use crate::core::{files, text};
@@ -40,24 +41,34 @@ impl Lang {
         if own.is_empty() { nodes.1.get(path).strings() } else { own }
     }
 
+    /// [`raw`](Self::raw) as readers of a language see it.
+    #[must_use]
+    pub fn word(&self, language: Language, path: &str, values: &[(&str, &str)]) -> String {
+        let nodes = Arc::clone(&read(&self.0));
+        let found = nodes.0.get(path).text().or_else(|| nodes.1.get(path).text());
+        text::fill_with(&language.tr(&found.unwrap_or_else(|| path.to_owned())), values)
+    }
+
     /// A chat message by its name below `messages`, with the prefix.
     #[must_use]
-    pub fn message(&self, name: &str, values: &[(&str, &str)]) -> Text {
-        let line = self.raw(&format!("messages.{name}"), values);
-        text::colored(&format!("{}{line}", self.raw("messages.prefix", &[])))
+    pub fn message(&self, language: Language, name: &str, values: &[(&str, &str)]) -> Text {
+        let line = self.word(language, &format!("messages.{name}"), values);
+        text::colored(&format!("{}{line}", self.word(language, "messages.prefix", &[])))
     }
 
     /// Answers a command with a message. An empty message says nothing.
     pub fn reply(&self, inv: &Invocation<'_>, name: &str, values: &[(&str, &str)]) {
         if !self.raw(&format!("messages.{name}"), &[]).is_empty() {
-            let _ = inv.reply(&self.message(name, values));
+            let language = i18n::of_reader(inv.player().ok().map(|p| p.uuid()));
+            let _ = inv.reply(&self.message(language, name, values));
         }
     }
 
     /// Sends a player a message. An empty message says nothing.
     pub fn send(&self, player: Uuid, name: &str, values: &[(&str, &str)]) {
         if !self.raw(&format!("messages.{name}"), &[]).is_empty() {
-            let _ = soulshale_plugin::Player::new(player).send(self.message(name, values));
+            let message = self.message(i18n::of(player), name, values);
+            let _ = soulshale_plugin::Player::new(player).send(message);
         }
     }
 }

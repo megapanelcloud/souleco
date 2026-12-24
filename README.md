@@ -23,7 +23,7 @@ Auxilor. [NOTICE](NOTICE) has the details.
 |---|---|---|
 | ![Talisman bag](docs/images/talisman-bag.png) | ![Skills menu](docs/images/skills.png) | ![Item menu](docs/images/items.png) |
 
-<sub>Screenshots from a Soulshale 0.1.0-beta.37 test server, taken with the open-source Minecraft web
+<sub>Screenshots from a Soulshale 0.1.0-beta.38 test server, taken with the open-source Minecraft web
 client, which draws player heads without their textures.</sub>
 
 | Module | What | Docs |
@@ -38,7 +38,7 @@ All of them use the same [effects, triggers, filters and conditions](docs/effect
 
 ## Requirements
 
-* Soulshale 0.1.0-beta.37 (Minecraft 26.4.1) or a later version with the same plugin API
+* Soulshale 0.1.0-beta.38 (Minecraft 26.4.1) or a later version with the same plugin API
 * Optional: [soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders) for
   placeholders in other plugins, an economy plugin for the effects with money, a permissions
   plugin
@@ -72,6 +72,28 @@ file, the place and the reason.
 
 A module that is switched off in `config.yml` costs nothing: no commands and no event handlers. What
 players have stays: enchantments and items do nothing until the module is on again.
+
+## Languages
+
+SoulEco comes with English and German texts.
+
+* **What a player reads** (chat, menus, action bar, level up messages) follows the language of
+  their game: German for every German locale, English for all others. After a `/plugin reload`
+  players read English until they join again.
+* **What is stored on items** (names and lore of items and talismans, names of the enchantments) is
+  the same for everybody, because it is part of the item. `item-language: de` in `config.yml` makes
+  it German. The change needs a restart. Items that players already have keep their texts; only the
+  names of the enchantments on them change.
+* **Your own wording** stays as you write it. A text is translated only when it is still worded as
+  SoulEco ships it. To translate your own texts or to change a translation, create
+  `plugins/souleco/translations.yml` with the text of your files on the left:
+
+  ```yaml
+  de:
+    "&aMy own sword": "&aMein eigenes Schwert"
+  en:
+    "&aMein Schild": "&aMy shield"
+  ```
 
 ## Commands and permissions
 

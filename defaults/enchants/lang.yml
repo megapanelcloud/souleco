@@ -1,5 +1,5 @@
 messages:
-  prefix: "&a&lEcoEnchants &r&8» &r"
+  prefix: "&#8fd3ff&lSoulEco &8» &r"
   usage: "&f%count% enchantments. &7/ecoenchants gui, givebook, giverandombook, enchant - /enchantinfo <name>"
   use-reload: "&fUse &a/souleco reload&f. New enchantments and changed levels, targets, conflicts or rarities need a restart."
   not-player: "&cThis command must be run by a player"
