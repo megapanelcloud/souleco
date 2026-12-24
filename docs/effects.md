@@ -271,10 +271,15 @@ They change whom or what place an effect is about.
 | `mine_radius` | `radius` (5 at most) | Blocks around the mined one, at most 256 a tick; it stops if the player changes the tool or the world |
 | `drill` | `amount` | Blocks behind the mined one |
 | `replant_crops` | `consume_seeds` = false, `only_fully_grown` = true | Seeds are taken from the drops first, then from the inventory |
-| `telekinesis` | | Drops go into the inventory |
+| `telekinesis` | | All drops go into the inventory |
 | `autosmelt` | `drop_xp` = true | Drops come out smelted |
 | `multiply_drops` | `multiplier` = 2 or `fortune`, `on_items` | |
 | `drop_random_item` | `items` | One of the items, all equally likely |
+
+`autosmelt` and `multiply_drops` only work on loot. What a mob carried (equipment, picked-up items,
+inventories, the chests of donkeys, mules and llamas), what an enderman holds and everything a block
+with a block entity drops (chests, furnaces, shulker boxes and the like) stays as it is, whatever
+the configuration says. Filters on the drops of a trigger see the loot only.
 
 `mine_vein`, `mine_radius` and `drill` also take `check_hardness` = true (nothing harder than the
 mined block), `disable_on_sneak` = false and `blacklisted_blocks`. The blocks break as if the player

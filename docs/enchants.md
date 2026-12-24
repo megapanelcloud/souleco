@@ -184,6 +184,8 @@ level) and `_level%`: the level at work for the player now, 0 for none (only our
 
 ## Differences to EcoEnchants
 
+* Drop bonuses work on loot only, never on what a mob carried or a container held (see
+  [effects](effects.md#blocks-and-drops)); Shulker Harvest works on shulkers only.
 Not there:
 
 * **Descriptions in tooltips** and everything else of `display` (sorting, collapsing, formats,

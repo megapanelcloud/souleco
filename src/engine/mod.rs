@@ -17,6 +17,7 @@ pub mod conditions;
 pub mod effects;
 pub mod events;
 pub mod filters;
+pub mod held;
 pub mod holder;
 pub mod placed;
 pub mod trigger;
@@ -156,6 +157,8 @@ pub struct Engine {
     pub recipes: Arc<Recipes>,
     /// Blocks placed by players.
     pub placed: placed::Placed,
+    /// What dying mobs carried.
+    pub dying: held::Dying,
     settings: RwLock<Arc<Settings>>,
     attributes: attributes::Keys,
     effects: RwLock<FastMap<String, BuildEffect>>,
@@ -196,6 +199,7 @@ impl Engine {
             menus: Arc::default(),
             recipes: Arc::default(),
             placed: placed::Placed::default(),
+            dying: held::Dying::new()?,
             settings: RwLock::default(),
             attributes: attributes::Keys::resolve(),
             effects: RwLock::default(),

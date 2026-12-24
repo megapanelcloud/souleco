@@ -20,6 +20,9 @@ effects:
       on_items:
         - shulker_shell
       fortune: "2 + %level%"
+    filters:
+      entities:
+        - shulker
     triggers:
       - entity_item_drop
 

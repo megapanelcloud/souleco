@@ -169,7 +169,8 @@ fn collecting(engine: &Engine) {
         let on = TriggerKind::BlockItemDrop.bit() | TriggerKind::EntityItemDrop.bit();
         let effect = Run(|t: &mut Trigger<'_>| {
             let player = t.ctx.player(t.data.player);
-            for stack in std::mem::take(&mut t.out.drops) {
+            let loot = std::mem::take(&mut t.out.drops);
+            for stack in loot.into_iter().chain(std::mem::take(&mut t.out.held)) {
                 if !stack.is_empty() {
                     player.give(&stack)?;
                 }

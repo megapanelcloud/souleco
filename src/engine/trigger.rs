@@ -176,9 +176,11 @@ pub struct Outcome {
     pub amount: f64,
     /// Whether the event is cancelled.
     pub cancelled: bool,
-    /// The drops of a drop trigger.
+    /// The loot of a drop trigger.
     pub drops: Vec<ItemStack>,
-    /// Whether an effect changed `drops`.
+    /// What the mob or block only held: it drops too, but is never multiplied or changed.
+    pub held: Vec<ItemStack>,
+    /// Whether an effect changed `drops` or `held`.
     pub drops_changed: bool,
     /// The experience of a drop trigger.
     pub xp: f64,

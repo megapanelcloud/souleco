@@ -37,6 +37,7 @@ use actions::slot_changed;
 use actions::with_victim;
 use blocks::block_break;
 use blocks::block_drop;
+use blocks::entity_dies;
 use blocks::entity_drops;
 use blocks::face_step;
 use fight::damage;

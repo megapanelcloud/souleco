@@ -1,6 +1,8 @@
 //! Breaking blocks and what drops.
 
 use super::*;
+use crate::engine::held;
+use crate::engine::trigger::Outcome;
 
 /// The way a piston moves blocks.
 pub(super) fn face_step(facing: u32, extending: bool) -> (i32, i32, i32) {
@@ -18,6 +20,11 @@ pub(super) fn face_step(facing: u32, extending: bool) -> (i32, i32, i32) {
 /// Copies of the drops of an event.
 pub(super) fn copies(drops: &[ItemRef<'_>]) -> Vec<ItemStack> {
     drops.iter().filter_map(|d| lent(d.handle()).try_clone().ok()).collect()
+}
+
+/// All drops of a trigger, as the event takes them.
+fn handles(out: &Outcome) -> Vec<soulshale_plugin::abi::ItemStack> {
+    out.drops.iter().chain(&out.held).map(ItemStack::handle).collect()
 }
 
 pub(super) fn count_of(drops: &[ItemStack]) -> f64 {
@@ -82,10 +89,12 @@ pub(super) fn block_drop(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &mut event::Blo
     let Some(set) = engine.wants(state.uuid, TriggerKind::BlockItemDrop.bit()) else {
         return;
     };
-    let drops = copies(&e.drops());
+    let mut drops = copies(&e.drops());
     if drops.is_empty() && e.experience() == 0 {
         return;
     }
+    // What a block with a block entity drops may be what somebody put into it.
+    let held = if e.block_entity().is_empty() { Vec::new() } else { std::mem::take(&mut drops) };
     let mut data = TriggerData::new(TriggerKind::BlockItemDrop, e.world(), state.uuid)
         .block(e.pos(), BlockState(e.state()))
         .value(count_of(&drops));
@@ -94,6 +103,7 @@ pub(super) fn block_drop(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &mut event::Blo
     let mut t =
         Trigger::new(engine, ctx, data).item(hand.as_ref().map_or(item_stack::EMPTY, ItemStack::handle));
     t.out.drops = drops;
+    t.out.held = held;
     t.out.xp = f64::from(e.experience());
     engine.run(&set, &mut t);
     if t.out.cancelled {
@@ -101,13 +111,24 @@ pub(super) fn block_drop(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &mut event::Blo
         return;
     }
     if t.out.drops_changed {
-        let handles: Vec<_> = t.out.drops.iter().map(ItemStack::handle).collect();
-        e.set_drops(&handles);
+        e.set_drops(&handles(&t.out));
     }
     e.set_experience(i32::try_from(util::round_random(t.out.xp)).unwrap_or(0));
 }
 
+/// Reads what a mob carries while it still does.
+pub(super) fn entity_dies(engine: &Engine, ctx: &Ctx<'_>, e: &event::EntityDeathEvent<'_>) {
+    let Some(killer) = some(e.killer()).filter(|k| !util::is(*k, e.entity())) else {
+        return;
+    };
+    let kind = Key::from_raw(e.kind());
+    if kind != engine.keys.player && engine.wants(killer, TriggerKind::EntityItemDrop.bit()).is_some() {
+        engine.dying.remember(ctx, e.entity(), kind);
+    }
+}
+
 pub(super) fn entity_drops(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &mut event::EntityDropsEvent<'_>) {
+    let carried = engine.dying.take(e.entity());
     let Some(killer) = some(e.killer()).filter(|k| !util::is(*k, e.entity())) else {
         return;
     };
@@ -118,20 +139,21 @@ pub(super) fn entity_drops(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &mut event::E
     if kind == engine.keys.player {
         return;
     }
-    let drops = copies(&e.drops());
+    let (drops, held) = held::split(copies(&e.drops()), carried.as_ref());
     let data = TriggerData::new(TriggerKind::EntityItemDrop, e.world(), killer)
         .victim(Some(e.entity()), Some(kind))
         .value(count_of(&drops));
     let mut t = Trigger::new(engine, ctx, data);
     t.out.drops = drops;
+    t.out.held = held;
     t.out.xp = f64::from(e.experience());
     engine.run(&set, &mut t);
     if t.out.drops_changed || t.out.cancelled {
         if t.out.cancelled {
             t.out.drops.clear();
+            t.out.held.clear();
         }
-        let handles: Vec<_> = t.out.drops.iter().map(ItemStack::handle).collect();
-        e.set_drops(&handles);
+        e.set_drops(&handles(&t.out));
     }
     e.set_experience(i32::try_from(util::round_random(t.out.xp)).unwrap_or(0));
 }

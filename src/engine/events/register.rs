@@ -107,6 +107,10 @@ fn combat<P: ConcurrentPlugin>(
         both(&[T::Death, T::Kill], &[Passive::KeepItem]), event::PlayerDeath, nested(), priority(Priority::HIGH) => |e, n, ctx| {
             died(n, ctx, e)
         };
+        on(&[T::EntityItemDrop]), event::EntityDeath, nested(), priority(Priority::LOWEST) => |e, n, ctx| {
+            entity_dies(n, ctx, e);
+            Ok(())
+        };
         on(&[T::EntityItemDrop]), event::EntityDrops, nested(), priority(Priority::HIGH) => |e, n, ctx| {
             entity_drops(n, ctx, e);
             Ok(())
