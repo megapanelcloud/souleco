@@ -253,8 +253,8 @@ They change whom or what place an effect is about.
 | `repair_item` | `damage`: durability the item gets back |
 | `item_cooldown` | `ticks`: the item cannot be used, as after an ender pearl |
 | `shuffle_hotbar` | Mixes the hotbar of the victim |
-| `teleport` | To the place of the trigger |
-| `transmission` | `distance`: teleports forward, never into a block |
+| `teleport` | To the place of the trigger, if the player fits there |
+| `transmission` | `distance`: teleports towards where the player looks, at most that far, to a place where the whole body fits and nothing solid is in the way |
 | `launch` | `velocity`: throws the player where they look |
 | `set_motion` | `x`, `y`, `z` |
 | `send_message`, `send_action_bar`, `announce` | `message` |

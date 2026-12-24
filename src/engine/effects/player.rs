@@ -1,8 +1,8 @@
 //! Effects on the player: health, experience, money, items, movement, messages.
 
+use soulshale_plugin::Sender;
 use soulshale_plugin::prelude::*;
 use soulshale_plugin::services::Economy;
-use soulshale_plugin::{Sender, abi};
 
 use crate::core::lookup::{ItemSpec, effect_id};
 use crate::core::{inv, text, util};
@@ -193,7 +193,7 @@ fn amounts(engine: &Engine) {
     });
 }
 
-/// Status effects, the hotbar and teleporting.
+/// Status effects and the hotbar.
 fn states(engine: &Engine) {
     engine.register_effect("potion_effect", |args| {
         let effect = status_effect(args)?;
@@ -239,40 +239,10 @@ fn states(engine: &Engine) {
             })
         })
     });
-    engine.register_effect("teleport", |_| {
-        run(|t| {
-            let to = t.location()?;
-            teleport(t, to)
-        })
-    });
 }
 
 /// Moving the player and giving items.
 fn movement(engine: &Engine) {
-    // Teleports forward, but never into a block.
-    number(engine, "transmission", "distance", |t, distance| {
-        let distance = distance.clamp(0.0, 128.0);
-        let at = t.player().location()?;
-        let look = util::direction(at.yaw, at.pitch);
-        let eye = Vec3 { y: at.pos.y + 1.5, ..at.pos };
-        let end = |d: f64| Vec3 { x: eye.x + look.x * d, y: eye.y + look.y * d, z: eye.z + look.z * d };
-        let hit = t.ctx.world(at.world).raytrace(
-            eye,
-            end(distance),
-            abi::worlds::raytrace_flag::BLOCKS,
-            t.data.player,
-        )?;
-        let free = if hit.kind == abi::worlds::ray_hit::MISS {
-            distance
-        } else {
-            util::distance(eye, hit.pos) - 0.6
-        };
-        if free < 1.0 {
-            return Ok(false);
-        }
-        let to = end(free);
-        teleport(t, Vec3 { y: to.y - 1.5, ..to })
-    });
     engine.register_effect("set_motion", |args| {
         let (x, y, z) = (args.num("x", 0.0), args.num("y", 0.0), args.num("z", 0.0));
         run(move |t| {
@@ -364,13 +334,6 @@ fn messages(engine: &Engine) {
             Ok(true)
         })
     });
-}
-
-fn teleport(t: &Trigger<'_>, to: Vec3) -> Result<bool> {
-    let at = t.player().location()?;
-    let to = Location { pos: to, ..at };
-    let player = t.data.player;
-    after_event(t, player, 0, move |_, ctx| ctx.entity(player).teleport(&to))
 }
 
 #[cfg(test)]

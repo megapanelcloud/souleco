@@ -11,6 +11,8 @@ pub mod general;
 pub mod passive;
 pub mod player;
 mod repair;
+mod space;
+mod teleport;
 pub mod world;
 
 use std::sync::Arc;
@@ -28,6 +30,7 @@ pub fn register(engine: &Engine) {
     general::register(engine);
     combat::register(engine);
     player::register(engine);
+    teleport::register(engine);
     repair::register(engine);
     blocks::register(engine);
     world::register(engine);
