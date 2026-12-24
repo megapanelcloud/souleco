@@ -137,8 +137,9 @@ dependencies run `scripts/third-party-licenses.py`.
 ## Licence
 
 GPL-3.0-only, see [LICENSE](LICENSE). [NOTICE](NOTICE) names the works SoulEco is derived from,
-[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) the libraries in the plugin. No textures, models or
-sounds of the original plugins are included.
+[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) the libraries in the plugin. No texture, model or
+sound files of the original plugins are included; the default configuration has head texture values
+from them.
 The MegaPanel name and logo are not covered by the GPL-3.0 license.
 
 ---

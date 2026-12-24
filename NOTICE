@@ -21,6 +21,18 @@ version 3, Copyright Auxilor and contributors. They were changed for Soulshale a
   EcoItems     https://github.com/Auxilor/EcoItems     4214e81b8e12dc66553b57c840b644bc11b507ec
   Actions      https://github.com/Auxilor/Actions      c0780e6f19011953e02f9faa11a9b3fd3921fd77
 
+Code that follows the originals
+-------------------------------
+SoulEco is written in Rust, but single parts of the code follow the Kotlin code of the originals
+closely, among them:
+
+  src/talismans/bag.rs    BagSlots.kt          (Talismans)
+  src/talismans/book.rs   TalismanChecks.kt    (Talismans)
+  src/items/template.rs   ItemTemplates.kt     (EcoItems)
+
+For these parts, too, the copyright is Auxilor's and the contributors', under the GNU General Public
+License, version 3.
+
 The item lookup and text formats follow the library eco (MIT License, see
 LICENSES/eco-MIT.txt):
 
@@ -33,7 +45,11 @@ License 1.1 and not under the GPL. SoulEco has its own engine in src/engine/ and
 many effects, triggers, conditions and arguments: configurations written for libreforge do not run
 without changes.
 
-No textures, models, sounds or other assets of the upstream projects are included.
+Head textures
+-------------
+The default configuration files contain 48 head texture values from the originals (the `texture:`
+strings of player heads, which name skins on Minecraft's texture servers). No texture or model
+files, sounds or other asset files of the upstream projects are included.
 
 Third-party libraries
 ---------------------

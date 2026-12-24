@@ -13,7 +13,7 @@ about the SDK. It is meant for people as well.
   documentation, configuration or names into SoulEco, and do not describe its inner workings in
   issues or changes. If you know its code well, please leave the effects engine (`src/engine/`) to
   others and help elsewhere.
-* No textures, models, sounds or other assets of the upstream projects, and nothing from their paid
+* No texture, model, sound or other asset files of the upstream projects, and nothing from their paid
   editions.
 
 ## Before you send a change
