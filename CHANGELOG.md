@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.3
+
+**Fixes item duplication. Update every server that runs SoulEco.**
+
+Fixed:
+
+* Item duplication with Shulker Harvest: it multiplied shulker shells in the drops of every mob, so
+  shells from the chest of a donkey, mule or llama, or picked up by a piglin, came out several times.
+* Item duplication with Foraging: it multiplied apples that dropped out of a broken chest or other
+  container.
+* `multiply_drops` and `autosmelt` now leave alone what a mob carried and what a block with a block
+  entity drops, also with configurations written by older versions.
+* Transmission could put a player through a thin floor or into a ceiling, also into protected areas.
+  It now needs room for the whole body and a clear way there. `teleport` (Warp Drive, for one) only
+  teleports where the player fits.
+* NOTICE names the parts of the code that follow the originals closely and the head texture values
+  in the default configuration.
+
+Changed:
+
+* The default `shulker_harvest.yml` works on shulkers only. Files already written are not changed;
+  they are protected all the same.
+
 ## 0.1.2
 
 Changed:
