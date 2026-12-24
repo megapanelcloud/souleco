@@ -3,6 +3,8 @@
 
 use soulshale_plugin::prelude::*;
 
+use crate::core::util;
+
 /// Half the width and the height of a standing player.
 const HALF: f64 = 0.3;
 const HEIGHT: f64 = 1.8;
@@ -61,8 +63,7 @@ pub(super) fn destination(ray: &mut impl Ray, from: Vec3, look: Vec3, reach: f64
         let straight = moved(from, look.x * distance, look.y * distance, look.z * distance);
         for lift in 0..=6 {
             let to = moved(straight, 0.0, 0.25 * f64::from(lift), 0.0);
-            let far = (to.x - from.x).hypot(to.y - from.y).hypot(to.z - from.z) >= 1.0;
-            if far && fits(ray, to)? && way_is_clear(ray, from, to)? {
+            if util::distance(from, to) >= 1.0 && fits(ray, to)? && way_is_clear(ray, from, to)? {
                 return Ok(Some(to));
             }
         }
