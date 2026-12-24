@@ -154,7 +154,7 @@ Each dialog that is shown answers one click; a click for a dialog that was not s
 
 | Command | Permission | What |
 |---|---|---|
-| `/ecoitems` | `ecoitems.command.ecoitems` (everyone) | Lists the commands |
+| `/ecoitems` | `ecoitems.command.ecoitems` (operators) | Lists the commands; needed for every command below |
 | `give <players> <item> [amount]` | `ecoitems.command.give` | Gives an item; what does not fit is dropped |
 | `gui` | `ecoitems.command.gui` | The menu. With the permission for `give`, a click gives one |
 | `take <players> <item> [amount]` | `ecoitems.command.take` | Takes items, all without an amount |

@@ -17,6 +17,9 @@ const MOST: i32 = 2304;
 /// Where the server saves the persistent data of a player.
 const SAVED_DATA: &str = "BukkitValues";
 
+/// The permission to open the own bag.
+const BAG: &str = "talismans.command.bag";
+
 type Node = Command<SoulEco, Concurrent>;
 
 /// What `/talismans bagslots` does with the number.
@@ -44,7 +47,7 @@ impl Change {
 pub fn register(load: &mut Load<SoulEco, Concurrent>, me: &Arc<Talismans>) -> Result<()> {
     for (node, default) in [
         ("talismans.command.talismans", PermissionDefault::True),
-        ("talismans.command.bag", PermissionDefault::True),
+        (BAG, PermissionDefault::True),
         ("talismans.command.give", PermissionDefault::Op),
         ("talismans.command.bagslots", PermissionDefault::Op),
         ("talismans.command.reload", PermissionDefault::Op),
@@ -78,7 +81,24 @@ fn tree(name: &str, me: &Arc<Talismans>) -> Node {
                 Ok(1)
             },
         ));
-    says(root, me, "invalid-command")
+    bare(root, me)
+}
+
+/// The command without anything after it opens the bag, or says what there is.
+fn bare(node: Node, me: &Arc<Talismans>) -> Node {
+    let me = Arc::clone(me);
+    node.executes(move |_, _, inv| {
+        let Sender::Player(player) = inv.sender() else {
+            me.lang.reply(inv, "help", &[]);
+            return Ok(1);
+        };
+        if !Player::new(player).has_permission(BAG)? {
+            me.lang.reply(inv, "no-bag", &[]);
+            return Ok(0);
+        }
+        me.open_bag(player)?;
+        Ok(1)
+    })
 }
 
 fn give(me: &Arc<Talismans>) -> Node {
@@ -96,7 +116,7 @@ fn give(me: &Arc<Talismans>) -> Node {
 
 fn open(me: &Arc<Talismans>) -> Node {
     let me = Arc::clone(me);
-    Command::literal("bag").requires("talismans.command.bag").executes(move |_, _, inv| {
+    Command::literal("bag").requires(BAG).executes(move |_, _, inv| {
         let Sender::Player(player) = inv.sender() else {
             me.lang.reply(inv, "not-player", &[]);
             return Ok(0);

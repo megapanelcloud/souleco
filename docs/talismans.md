@@ -101,7 +101,8 @@ the bag grows or others are taken out.
 
 ## Commands and permissions
 
-`/talismans` is also `/talisman`, `/talis`, `/talismen` and `/tal`.
+`/talismans` is also `/talisman`, `/talis`, `/talismen` and `/tal`. Without anything after it, it opens
+the bag for players who may, and lists the commands on the console.
 
 | Command | Permission | Default |
 |---|---|---|

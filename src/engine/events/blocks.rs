@@ -1,6 +1,7 @@
 //! Breaking blocks and what drops.
 
 use super::*;
+use crate::engine::effects::player::give_xp;
 use crate::engine::held;
 use crate::engine::trigger::Outcome;
 
@@ -29,6 +30,35 @@ fn handles(out: &Outcome) -> Vec<soulshale_plugin::abi::ItemStack> {
 
 pub(super) fn count_of(drops: &[ItemStack]) -> f64 {
     drops.iter().filter_map(|d| d.count().ok()).map(f64::from).sum()
+}
+
+/// Hands the drops and experience of a trigger to its player, for telekinesis. What does not fit
+/// lands at their feet.
+fn collect(t: &mut Trigger<'_>) {
+    let player = t.ctx.player(t.data.player);
+    let give = |stack: &ItemStack| {
+        let given = player.give(stack);
+        if let Err(e) = &given {
+            soulshale_plugin::warn!("telekinesis leaves a drop where it is: {e}");
+        }
+        given.is_ok()
+    };
+    t.out.drops = not_given(std::mem::take(&mut t.out.drops), |s| s.is_empty() || give(s));
+    t.out.held = not_given(std::mem::take(&mut t.out.held), |s| s.is_empty() || give(s));
+    t.out.drops_changed = true;
+    let xp = util::round_random(t.out.xp);
+    if xp > 0 {
+        match give_xp(t.ctx, t.data.player, xp) {
+            Ok(()) => t.out.xp = 0.0,
+            Err(e) => util::failed("the experience of a drop", &e),
+        }
+    }
+}
+
+/// What stays a drop because it was not handed over.
+fn not_given<T>(mut drops: Vec<T>, mut given: impl FnMut(&T) -> bool) -> Vec<T> {
+    drops.retain(|drop| !given(drop));
+    drops
 }
 
 /// Blocks that fall along when the lowest one breaks.
@@ -110,6 +140,9 @@ pub(super) fn block_drop(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &mut event::Blo
         e.cancel();
         return;
     }
+    if t.out.collect {
+        collect(&mut t);
+    }
     if t.out.drops_changed {
         e.set_drops(&handles(&t.out));
     }
@@ -148,6 +181,9 @@ pub(super) fn entity_drops(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &mut event::E
     t.out.held = held;
     t.out.xp = f64::from(e.experience());
     engine.run(&set, &mut t);
+    if t.out.collect && !t.out.cancelled {
+        collect(&mut t);
+    }
     if t.out.drops_changed || t.out.cancelled {
         if t.out.cancelled {
             t.out.drops.clear();
@@ -156,4 +192,14 @@ pub(super) fn entity_drops(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &mut event::E
         e.set_drops(&handles(&t.out));
     }
     e.set_experience(i32::try_from(util::round_random(t.out.xp)).unwrap_or(0));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_cannot_be_handed_over_still_drops() {
+        assert_eq!(not_given(vec![1, 2, 3], |n| *n != 2), [2]);
+    }
 }

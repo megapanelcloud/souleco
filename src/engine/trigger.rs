@@ -184,6 +184,8 @@ pub struct Outcome {
     pub drops_changed: bool,
     /// The experience of a drop trigger.
     pub xp: f64,
+    /// Whether the drops and experience go to the player once every effect of the drop has run.
+    pub collect: bool,
 }
 
 /// The data of a trigger that can be kept for later (delays, chains).

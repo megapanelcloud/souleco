@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.4
+
+**Fixes item loss: Soulbound items were lost on death. Update every server that runs SoulEco.**
+
+Fixed:
+
+* Items with Soulbound were lost on every real death (mob, fall, lava and so on) on Soulshale
+  beta.38; only `/kill` and `/damage` kept them. Items already lost cannot be restored.
+* Rebounding and Adrenaline did not work when a shield blocked a real hit on beta.38.
+* Telekinesis switched Infernal Touch (and drop multipliers) off when it came first on the item.
+  The drops now go into the inventory after every other effect, whatever the order.
+* A drop Telekinesis cannot hand over now drops normally.
+* `/ecoitems` and its aliases showed their list of operator commands to every player.
+
+Changed:
+
+* `ecoitems.command.ecoitems` now defaults to operators. A group that was given single
+  `ecoitems.command.*` permissions needs this one as well.
+* `/talismans` without anything after it opens the talisman bag (new messages `help` and `no-bag`).
+
 ## 0.1.3
 
 **Fixes item duplication. Update every server that runs SoulEco.**

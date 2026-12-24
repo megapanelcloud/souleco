@@ -10,26 +10,59 @@ pub(super) fn keep_items(engine: &Arc<Engine>, ctx: &Ctx<'_>, player: Uuid) -> R
     let Some(set) = engine.player(player).map(|p| p.active()) else {
         return Ok(());
     };
+    let mut slots = Vec::new();
+    for (active, _) in set.passives(Passive::KeepItem) {
+        match inv::number(ctx, player, active.slot) {
+            Ok(Some(number)) => slots.push((number, active.slot)),
+            Ok(None) => {}
+            Err(e) => warn_not_kept(&active.slot, &e),
+        }
+    }
     let entity = ctx.entity(player);
     let mut kept: String = entity.get_data(KEPT)?.unwrap_or_default();
-    let mut done: Vec<Slot> = Vec::new();
-    for (active, _) in set.passives(Passive::KeepItem) {
-        if active.slot == Slot::None || done.contains(&active.slot) {
-            continue;
+    let mut taken = Vec::new();
+    for (_, slot) in once_each(slots) {
+        match take(ctx, player, slot) {
+            Ok(Some((stack, line))) => {
+                kept.push_str(&line);
+                taken.push((slot, stack));
+            }
+            Ok(None) => {}
+            Err(e) => warn_not_kept(&slot, &e),
         }
-        done.push(active.slot);
-        let slot = active.slot.name();
-        let stack = inv::get(ctx, player, active.slot)?;
-        if stack.is_empty() {
-            continue;
-        }
-        kept.push_str(&format!("{slot} {}\n", stack.to_snbt()?.replace('\n', " ")));
-        inv::clear(ctx, player, active.slot)?;
     }
-    if !kept.is_empty() {
-        entity.put_data(KEPT, kept)?;
+    if !taken.is_empty()
+        && let Err(e) = entity.put_data(KEPT, kept)
+    {
+        // Better dropped than gone.
+        for (slot, stack) in &taken {
+            inv::set(ctx, player, *slot, stack)?;
+        }
+        return Err(e);
     }
     Ok(())
+}
+
+/// Each inventory slot once: the held one is named as the main hand and by its number.
+fn once_each(mut slots: Vec<(u32, Slot)>) -> Vec<(u32, Slot)> {
+    slots.sort_by_key(|(number, _)| *number);
+    slots.dedup_by_key(|(number, _)| *number);
+    slots
+}
+
+/// Empties a slot and returns what was in it, with the line it waits as.
+fn take(ctx: &Ctx<'_>, player: Uuid, slot: Slot) -> Result<Option<(ItemStack, String)>> {
+    let stack = inv::get(ctx, player, slot)?;
+    if stack.is_empty() {
+        return Ok(None);
+    }
+    let line = format!("{} {}\n", slot.name(), stack.to_snbt()?.replace('\n', " "));
+    inv::clear(ctx, player, slot)?;
+    Ok(Some((stack, line)))
+}
+
+fn warn_not_kept(slot: &Slot, e: &soulshale_plugin::Error) {
+    soulshale_plugin::warn!("could not keep the item in {} over a death: {e}", slot.name());
 }
 
 /// Gives back what [`keep_items`] took. A line is only forgotten once its item was handed over.
@@ -93,6 +126,12 @@ pub(super) fn died(engine: &Arc<Engine>, ctx: &Ctx<'_>, e: &event::PlayerDeathEv
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_slot_named_twice_is_taken_once() {
+        let slots = vec![(38, Slot::Chest), (0, Slot::MainHand), (0, Slot::Inventory(0))];
+        assert_eq!(once_each(slots), [(0, Slot::MainHand), (38, Slot::Chest)]);
+    }
 
     #[test]
     fn only_handed_over_items_are_forgotten() {

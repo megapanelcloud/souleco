@@ -22,7 +22,7 @@ mod run;
 const NAMES: [&str; 5] = ["ecoitems", "ei", "e", "ecoi", "items"];
 /// The subcommands with their defaults.
 const NODES: [(&str, PermissionDefault); 11] = [
-    ("ecoitems", PermissionDefault::True),
+    ("ecoitems", PermissionDefault::Op),
     ("reload", PermissionDefault::Op),
     ("give", PermissionDefault::Op),
     ("gui", PermissionDefault::Op),

@@ -1,7 +1,8 @@
 messages:
   prefix: "&6&lTalismans&r &8» &r"
   not-player: "&cThis command must be run by a player"
-  invalid-command: "&cUnknown subcommand!"
+  help: "&fUse &a/talismans bag&f, &agive&f, &abagslots&f or &areload&f."
+  no-bag: "&cYou may not open a talisman bag."
   needs-player: "&cYou must specify a player"
   invalid-player: "&cInvalid player!"
   needs-talisman: "&cYou must specify a talisman"

@@ -164,23 +164,11 @@ fn drops(engine: &Engine) {
 
 /// Where drops go and what they become.
 fn collecting(engine: &Engine) {
-    // Straight into the inventory; what does not fit lands at the player's feet.
+    // Straight into the inventory, after every other effect has had its turn with the drops.
     engine.register_effect("telekinesis", |_| {
         let on = TriggerKind::BlockItemDrop.bit() | TriggerKind::EntityItemDrop.bit();
         let effect = Run(|t: &mut Trigger<'_>| {
-            let player = t.ctx.player(t.data.player);
-            let loot = std::mem::take(&mut t.out.drops);
-            for stack in loot.into_iter().chain(std::mem::take(&mut t.out.held)) {
-                if !stack.is_empty() {
-                    player.give(&stack)?;
-                }
-            }
-            t.out.drops_changed = true;
-            let xp = util::round_random(t.out.xp);
-            if xp > 0 {
-                t.out.xp = 0.0;
-                super::player::give_xp(t.ctx, t.data.player, xp)?;
-            }
+            t.out.collect = true;
             Ok(true)
         });
         Some(Built::Triggered(on, Box::new(effect)))
