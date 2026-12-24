@@ -23,9 +23,6 @@ Auxilor. [NOTICE](NOTICE) has the details.
 |---|---|---|
 | ![Talisman bag](docs/images/talisman-bag.png) | ![Skills menu](docs/images/skills.png) | ![Item menu](docs/images/items.png) |
 
-<sub>Screenshots from a Soulshale 0.1.0-beta.38 test server, taken with the open-source Minecraft web
-client, which draws player heads without their textures.</sub>
-
 | Module | What | Docs |
 |---|---|---|
 | enchants | 100 new enchantments, as real enchantments of the game: table, books, anvil, loot, villagers | [enchants](docs/enchants.md) |
