@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "souleco"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "soulshale-plugin",
  "yaml-rust2",
@@ -42,18 +42,18 @@ dependencies = [
 
 [[package]]
 name = "soulshale-abi"
-version = "0.1.0-beta.38"
-source = "git+https://github.com/hthoene/soulshale?tag=v0.1.0-beta.38%2Bmc26.4.1#beb3244aa52dd3327652e36f01e496785382f870"
+version = "0.1.0-beta.39"
+source = "git+https://github.com/hthoene/soulshale?tag=v0.1.0-beta.39%2Bmc26.4.1#7afe047eb17fe6fc0657e24a7785d0de122b76e0"
 
 [[package]]
 name = "soulshale-keys"
 version = "1.0.0"
-source = "git+https://github.com/hthoene/soulshale?tag=v0.1.0-beta.38%2Bmc26.4.1#beb3244aa52dd3327652e36f01e496785382f870"
+source = "git+https://github.com/hthoene/soulshale?tag=v0.1.0-beta.39%2Bmc26.4.1#7afe047eb17fe6fc0657e24a7785d0de122b76e0"
 
 [[package]]
 name = "soulshale-plugin"
-version = "1.0.1"
-source = "git+https://github.com/hthoene/soulshale?tag=v0.1.0-beta.38%2Bmc26.4.1#beb3244aa52dd3327652e36f01e496785382f870"
+version = "2.0.0"
+source = "git+https://github.com/hthoene/soulshale?tag=v0.1.0-beta.39%2Bmc26.4.1#7afe047eb17fe6fc0657e24a7785d0de122b76e0"
 dependencies = [
  "soulshale-abi",
  "soulshale-keys",

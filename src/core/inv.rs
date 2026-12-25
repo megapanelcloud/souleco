@@ -1,14 +1,12 @@
 //! The inventory of a player by slot number.
 //!
 //! The server also finds slots by name (`weapon.mainhand`), but builds a table of all names for
-//! every call; numbers cost nothing. Soulshale beta.38 answers `NotFound` to a read by number while
-//! it lends the inventory to an event (a real death, damage to worn items), so reads fall back to
-//! the names then.
+//! every call; numbers cost nothing.
 
 use soulshale_plugin::abi::inventories::{Holder, SlotContent, holder};
 use soulshale_plugin::abi::{self, BlockPos, Uuid, WorldHandle, item_stack};
 use soulshale_plugin::prelude::*;
-use soulshale_plugin::{ErrorCode, raw};
+use soulshale_plugin::raw;
 
 use crate::engine::trigger::Slot;
 
@@ -41,21 +39,10 @@ pub fn number(ctx: &Ctx<'_>, player: Uuid, slot: Slot) -> Result<Option<u32>> {
     }))
 }
 
-/// A read by slot name, for when the read by number finds no inventory.
-fn by_name(ctx: &Ctx<'_>, player: Uuid, number: u32) -> Result<ItemStack> {
-    let slot = Slot::Inventory(u8::try_from(number).unwrap_or(u8::MAX));
-    ctx.entity(player).slot(&slot.name())
-}
-
 /// Copies of `out` stacks from the slot `first` on.
 fn read(ctx: &Ctx<'_>, player: Uuid, first: u32, out: &mut [abi::ItemStack]) -> Result<Vec<ItemStack>> {
-    match raw::inventories::slots(ctx, &of(player), first, out) {
-        Ok(()) => Ok(out.iter().copied().map(ItemStack::from_handle).collect()),
-        Err(e) if e.code() == ErrorCode::NotFound => {
-            (first..).take(out.len()).map(|n| by_name(ctx, player, n)).collect()
-        }
-        Err(e) => Err(e),
-    }
+    raw::inventories::slots(ctx, &of(player), first, out)?;
+    Ok(out.iter().copied().map(ItemStack::from_handle).collect())
 }
 
 /// A copy of the stack in a slot.
@@ -88,14 +75,8 @@ pub fn all(ctx: &Ctx<'_>, player: Uuid, count: usize) -> Result<Vec<ItemStack>> 
 /// The stack in a slot if it is more than a plain item, see [`special`].
 pub fn special_at(ctx: &Ctx<'_>, player: Uuid, slot: Slot) -> Result<Option<ItemStack>> {
     let mut out = [SlotContent { item: 0, count: 0, stack: item_stack::EMPTY }];
-    if let Some(n) = number(ctx, player, slot)?
-        && let Err(e) = raw::inventories::slot_contents(ctx, &of(player), n, &mut out)
-    {
-        if e.code() != ErrorCode::NotFound {
-            return Err(e);
-        }
-        // Plain items come along this way, which no caller minds.
-        return Ok(Some(by_name(ctx, player, n)?).filter(|s| !s.is_empty()));
+    if let Some(n) = number(ctx, player, slot)? {
+        raw::inventories::slot_contents(ctx, &of(player), n, &mut out)?;
     }
     let [content] = out;
     Ok(Some(ItemStack::from_handle(content.stack)).filter(|s| !s.is_empty()))
@@ -106,11 +87,8 @@ pub fn special_at(ctx: &Ctx<'_>, player: Uuid, slot: Slot) -> Result<Option<Item
 pub fn special(ctx: &Ctx<'_>, player: Uuid) -> Result<Vec<(u8, ItemStack)>> {
     let empty = SlotContent { item: 0, count: 0, stack: item_stack::EMPTY };
     let mut out = [empty; SLOTS];
-    let stacks = match raw::inventories::slot_contents(ctx, &of(player), 0, &mut out) {
-        Ok(()) => out.map(|content| ItemStack::from_handle(content.stack)).into(),
-        Err(e) if e.code() == ErrorCode::NotFound => all(ctx, player, SLOTS)?,
-        Err(e) => return Err(e),
-    };
+    raw::inventories::slot_contents(ctx, &of(player), 0, &mut out)?;
+    let stacks = out.map(|content| ItemStack::from_handle(content.stack));
     Ok((0u8..).zip(stacks).filter(|(_, stack)| !stack.is_empty()).collect())
 }
 

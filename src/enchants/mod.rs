@@ -13,6 +13,7 @@ mod item;
 mod menus;
 mod pack;
 mod station;
+pub(crate) mod tools;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
@@ -168,6 +169,7 @@ pub fn start(s: &mut Setup<'_>) -> Result<Arc<dyn Module>> {
     effects::register(&enchants);
     station::register(s.load, &enchants)?;
     commands::register(s.load, &enchants)?;
+    s.offers.enchants = Some(Arc::clone(&enchants));
     Ok(enchants)
 }
 

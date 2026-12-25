@@ -2,11 +2,11 @@
 
 use std::f64::consts::TAU;
 
-use soulshale_plugin::abi::players::{ParticleSpec, SoundSpec, sound_source};
-use soulshale_plugin::abi::worlds::{Broadcast, explode_flag};
+use soulshale_plugin::abi::players::sound_source;
+use soulshale_plugin::abi::worlds::explode_flag;
 use soulshale_plugin::nbt::Compound;
 use soulshale_plugin::prelude::*;
-use soulshale_plugin::{BlockBox, BlockState, FakeEntity, WorldHandle, abi, raw, record_size};
+use soulshale_plugin::{BlockBox, BlockState, FakeEntity, Particles, Sound, WorldHandle};
 
 use crate::core::lookup::effect_id;
 use crate::core::util::{self, FastMap};
@@ -19,36 +19,16 @@ pub fn explosion_flags(fire: bool, breaks: bool) -> u32 {
     (if fire { explode_flag::FIRE } else { 0 }) | (if breaks { explode_flag::BREAK_BLOCKS } else { 0 })
 }
 
-fn everyone() -> Broadcast {
-    Broadcast { size: record_size::<Broadcast>(), range: 0.0, except: Uuid::NIL }
-}
-
 /// Plays a sound for everyone around.
 pub fn play_sound(world: WorldHandle, at: Vec3, sound: &str, volume: f32, pitch: f32) -> Result<()> {
-    let spec = SoundSpec {
-        size: record_size::<SoundSpec>(),
-        sound: abi::Str::new(sound),
-        source: sound_source::PLAYER,
-        pos: at,
-        volume,
-        pitch,
-        seed: 0,
-    };
-    raw::worlds::play_sound(world, &spec, &everyone())
+    let sound = Sound::new(sound).source(sound_source::PLAYER).volume(volume).pitch(pitch);
+    World(world).play_sound(&sound, at)
 }
 
 /// Shows particles to everyone around.
 pub fn particles(world: WorldHandle, at: Vec3, particle: &str, count: i32, spread: f64) -> Result<()> {
-    let spec = ParticleSpec {
-        size: record_size::<ParticleSpec>(),
-        particle: abi::Str::new(particle),
-        pos: at,
-        delta: Vec3 { x: spread, y: spread, z: spread },
-        speed: 0.0,
-        count,
-        force: 0,
-    };
-    raw::worlds::particles(world, &spec, &everyone())
+    let spread = Vec3 { x: spread, y: spread, z: spread };
+    World(world).show_particles(&Particles::new(particle).count(count).spread(spread), at)
 }
 
 /// The server's name of a sound: `entity.ghast.scream`, or the old spelling with underscores

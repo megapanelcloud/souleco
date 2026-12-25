@@ -3,7 +3,7 @@
 use super::*;
 
 /// Takes up to `limit` of an item from a player; how many there were.
-pub(super) fn take(ctx: &Ctx<'_>, player: Uuid, id: &str, limit: u32) -> Result<u32> {
+pub(in crate::items) fn take(ctx: &Ctx<'_>, player: Uuid, id: &str, limit: u32) -> Result<u32> {
     let mut taken = 0;
     for (slot, stack) in inv::special(ctx, player)? {
         if taken >= limit {

@@ -273,26 +273,35 @@ pub fn deliver(engine: &Arc<Engine>, ctx: &Ctx<'_>, delivery: Delivery, stopping
         .unwrap_or_else(|| Settled { back: stacks.iter().map(|_| Back::Keep).collect(), extra: Vec::new() });
     // Each item entity with what lies in it.
     let mut all = Vec::with_capacity(items.len());
+    let mut split = Vec::new();
     for (((item, delay), stack), back) in items.into_iter().zip(stacks).zip(settled.back) {
-        let stack = match back {
-            Back::Keep => stack,
-            Back::Set(new) => match ctx.entity(item).set_slot("contents", &new) {
-                Ok(()) => new,
-                Err(e) => {
-                    util::failed("a drop an effect could not change", &e);
-                    stack
-                }
-            },
+        let (new, moved) = match back {
+            Back::Keep => (None, None),
+            Back::Set(new) => (Some(new), None),
+            Back::Split(new, moved) => (Some(new), Some(moved)),
             Back::Remove => {
                 if let Err(e) = ctx.entity(item).remove() {
                     util::failed("a drop an effect could not remove", &e);
+                    release(ctx, item, delay);
                 }
                 continue;
             }
         };
+        let stack = match new.map(|new| ctx.entity(item).set_slot("contents", &new).map(|()| new)) {
+            None => stack,
+            Some(Ok(new)) => {
+                split.extend(moved);
+                new
+            }
+            // What was to move away is still in it.
+            Some(Err(e)) => {
+                util::failed("a drop an effect could not change", &e);
+                stack
+            }
+        };
         all.push(((item, delay), stack));
     }
-    let new = settled.extra.into_iter().chain(plan.loot);
+    let new = split.into_iter().chain(settled.extra).chain(plan.loot);
     all.extend(new.filter_map(|stack| spawn(ctx, world, at, &stack).map(|item| (item, stack))));
     match plan.player.filter(|_| plan.collect) {
         Some(player) => collect::to_player(engine, ctx, player, all, stopping),

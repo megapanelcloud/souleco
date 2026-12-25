@@ -36,6 +36,16 @@ impl Enchants {
         None
     }
 
+    /// What the console reads about an enchantment at a level.
+    pub(super) fn told(&self, live: &Live, e: &Enchant, level: u32) -> Vec<String> {
+        let lines = live.config.get("enchantinfo.item.lore").strings();
+        let about = self.about(live, Language::English, e, &lines);
+        [e.title(level), e.describe(Language::English, level, None)]
+            .into_iter()
+            .chain(about.into_iter().filter(|line| !line.is_empty()))
+            .collect()
+    }
+
     /// The configured lines about an enchantment for the menus and the console.
     pub(super) fn about(
         &self,

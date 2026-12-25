@@ -1,12 +1,21 @@
-//! The only place with unsafe code: reading the strings and lists the server lends to a callback
-//! where the SDK has no safe view of the record (recipes, world names, attribute modifiers).
+//! The only place with unsafe code: reading the strings and lists the server lends to a callback,
+//! and handing over records, where the SDK has no safe view of them (recipes, world names,
+//! attribute modifiers).
 
 #![allow(unsafe_code)]
 
-use soulshale_plugin::abi::recipes::{RecipeChoice, RecipeIngredient, choice_kind, recipe_type};
-use soulshale_plugin::{Ctx, Key, Uuid, raw};
+use soulshale_plugin::abi::recipes::{Recipe, RecipeChoice, RecipeIngredient, choice_kind, recipe_type};
+use soulshale_plugin::{Ctx, Key, Result, Uuid, raw};
 
 use crate::core::util::FastMap;
+
+/// Adds a recipe from a record built by hand, which says more than the SDK's builder can.
+/// `false` when a recipe of its key exists.
+pub fn add_recipe(recipe: &Recipe) -> Result<bool> {
+    // SAFETY: the strings and lists of the record are borrowed from values that the caller keeps
+    // until this returns, and the server copies them.
+    unsafe { raw::recipes::add(recipe) }
+}
 
 /// Whether `player` has the modifier `id` on `attribute`.
 #[must_use]

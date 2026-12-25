@@ -11,7 +11,10 @@ pub(super) fn whole(amount: f64) -> i32 {
 
 impl Skills {
     /// Does something away from the tick, after everything asked for earlier.
-    pub(super) fn in_order(self: &Arc<Self>, job: impl FnOnce(&Arc<Skills>) + Send + 'static) -> Result<()> {
+    pub(in crate::skills) fn in_order(
+        self: &Arc<Self>,
+        job: impl FnOnce(&Arc<Skills>) + Send + 'static,
+    ) -> Result<()> {
         {
             let mut jobs = lock(&self.jobs.0);
             jobs.0.push_back(Box::new(job));
@@ -51,7 +54,7 @@ impl Skills {
         }
     }
 
-    pub(super) fn name_of(player: Uuid) -> String {
+    pub(in crate::skills) fn name_of(player: Uuid) -> String {
         let known = soulshale_plugin::OfflinePlayer::of(player).name();
         known.ok().flatten().unwrap_or_else(|| crate::core::util::uuid_text(player))
     }
@@ -86,7 +89,7 @@ impl Skills {
         1
     }
 
-    pub(super) fn thing(&self, config: &Config, id: &str) -> Option<(Thing, String)> {
+    pub(in crate::skills) fn thing(&self, config: &Config, id: &str) -> Option<(Thing, String)> {
         let skill = self.slots.skills.find(id).and_then(|s| config.skill(s));
         if let Some(skill) = skill {
             return Some((Thing::Skill(skill.slot), skill.name.clone()));
@@ -152,7 +155,7 @@ impl Skills {
     }
 
     /// Returns what was given.
-    pub(super) fn give(
+    pub(in crate::skills) fn give(
         self: &Arc<Self>,
         player: Uuid,
         thing: Thing,
@@ -181,7 +184,12 @@ impl Skills {
     }
 
     /// Returns what it was set to.
-    pub(super) fn set(self: &Arc<Self>, player: Uuid, thing: Thing, amount: f64) -> Result<f64, String> {
+    pub(in crate::skills) fn set(
+        self: &Arc<Self>,
+        player: Uuid,
+        thing: Thing,
+        amount: f64,
+    ) -> Result<f64, String> {
         match thing {
             Thing::Skill(slot) => self.change(player, |v, config| {
                 let most = config.skill(slot).map_or(0, |s| s.curve.most());
@@ -235,7 +243,7 @@ impl Skills {
         });
     }
 
-    pub(super) fn again(self: &Arc<Self>, player: Uuid, what: Everyone) -> Result<(), String> {
+    pub(in crate::skills) fn again(self: &Arc<Self>, player: Uuid, what: Everyone) -> Result<(), String> {
         self.change(player, |values, config| match what {
             Everyone::Reset => reset(values),
             Everyone::Recount => recount(values, config),

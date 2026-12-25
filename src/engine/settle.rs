@@ -36,6 +36,9 @@ pub enum Back<P> {
     Keep,
     /// It gets this stack.
     Set(P),
+    /// It gets the first stack; the second needs an entity of its own, but only once the first
+    /// is in place, or it would exist twice.
+    Split(P, P),
     /// Nothing is left of it.
     Remove,
 }
@@ -45,7 +48,7 @@ pub enum Back<P> {
 pub struct Settled<P> {
     /// One per stack that was there.
     pub back: Vec<Back<P>>,
-    /// Stacks that need an entity of their own.
+    /// New stacks, which need an entity of their own.
     pub extra: Vec<P>,
 }
 
@@ -82,10 +85,8 @@ pub fn settle<P: Pile>(
         let kept = held.get(i).copied().unwrap_or(0);
         let left = now.amount() > 0;
         back.push(match (kept > 0).then(|| stacks.get(i).and_then(|s| s.sized(kept))).flatten() {
-            Some(part) => {
-                extra.extend(left.then_some(now));
-                Back::Set(part)
-            }
+            Some(part) if left => Back::Split(part, now),
+            Some(part) => Back::Set(part),
             None if left => Back::Set(now),
             None => Back::Remove,
         });
@@ -122,8 +123,9 @@ mod tests {
     #[test]
     fn what_was_only_held_is_never_multiplied() {
         let done = settle(&[Fake("a", 3), Fake("b", 2), Fake("c", 5)], &[0, 2, 1], double).unwrap();
-        assert_eq!(done.back, [Back::Set(Fake("a", 6)), Back::Keep, Back::Set(Fake("c", 1))]);
-        assert_eq!(done.extra, [Fake("c", 8)]);
+        let split = Back::Split(Fake("c", 1), Fake("c", 8));
+        assert_eq!(done.back, [Back::Set(Fake("a", 6)), Back::Keep, split]);
+        assert!(done.extra.is_empty());
     }
 
     #[test]

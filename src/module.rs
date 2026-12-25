@@ -14,6 +14,7 @@ use crate::engine::holder::{Block, Holder};
 use crate::engine::placed::Tracked;
 use crate::engine::{Engine, chains};
 use crate::plugin::SoulEco;
+use crate::tools::Modules;
 
 /// What a module gets in `load`: register effects, sources, commands, permissions, placeholders
 /// and handlers here. Registry entries of data packs and tags are not known yet.
@@ -28,6 +29,8 @@ pub struct Setup<'s> {
     pub modules: &'s [&'static str],
     /// Problems to show the admin.
     pub notes: &'s mut Vec<String>,
+    /// Where a module puts itself to offer functions to AI agents.
+    pub offers: &'s mut Modules,
 }
 
 /// What a module gets to read its configuration.

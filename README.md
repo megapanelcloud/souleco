@@ -33,13 +33,17 @@ Auxilor. [NOTICE](NOTICE) has the details.
 
 All of them use the same [effects, triggers, filters and conditions](docs/effects.md).
 
+With [SoulMCP](https://github.com/hthoene/SoulMCP) installed, AI agents can look up enchantments,
+items, talismans and skills and, after a person has said yes, give items or change progress: see
+[AI agents](docs/ai-agents.md). Without SoulMCP nothing changes.
+
 ## Requirements
 
-* Soulshale 0.1.0-beta.38 (Minecraft 26.4.1) or a later version with the same plugin API
-  (drops: tested on beta.39)
+* Soulshale 0.1.0-beta.39 (Minecraft 26.4.1) or a later version with the same plugin API
 * Optional: [soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders) for
   placeholders in other plugins, an economy plugin for the effects with money, a permissions
   plugin
+* Optional: [SoulMCP](https://github.com/hthoene/SoulMCP) for [AI agents](docs/ai-agents.md)
 
 ## Installation
 
@@ -142,7 +146,8 @@ All of them: [skills](docs/skills.md), [talismans](docs/talismans.md),
   or a mob that collects items can be faster.
 * Area mining together with Telekinesis costs noticeably more server time than in 0.1.5. Every
   drop is moved on its own, up to 256 blocks in one tick: with radius 3 that tick can take longer
-  than the 50 ms a tick has.
+  than the 50 ms a tick has. The default Dynamite enchantment reaches radius 4 at level 2, so this
+  happens without any change of the configuration (only radius 3 was measured).
 
 ## Performance
 

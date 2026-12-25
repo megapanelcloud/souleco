@@ -17,6 +17,7 @@ mod menus;
 mod placeholders;
 mod show;
 mod store;
+pub(crate) mod tools;
 
 use soulshale_plugin::abi::network::packet_state;
 use soulshale_plugin::network;
@@ -222,6 +223,7 @@ pub fn start(s: &mut Setup<'_>) -> Result<Arc<dyn Module>> {
         leaves.leave(e.player());
         Ok(())
     })?;
+    s.offers.skills = Some(Arc::clone(&skills));
     Ok(Arc::new(Running(skills)))
 }
 

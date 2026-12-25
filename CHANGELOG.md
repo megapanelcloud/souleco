@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.7
+
+**Needs Soulshale 0.1.0-beta.39 or later.**
+
+New:
+
+* With SoulMCP installed, AI agents can list enchantments, items, talismans and skills, read a
+  player's skills and the leaderboard, give and take custom items, talismans and enchanted books,
+  enchant the item a player holds and change skill progress and talisman bag slots. Everything
+  that changes something needs the approval of a person. See `docs/ai-agents.md`. Without SoulMCP
+  nothing changes.
+* `changes.log` in the plugin's folder keeps what such a change replaced in the data of a player.
+
+Fixed:
+
+* If the server refused to change a dropped item, the part an effect had split off it appeared as
+  well, so that it existed twice.
+* A dropped item that an effect could not remove could not be picked up by anyone any more.
+
 ## 0.1.6
 
 **Fixes item loss and duplication of drops. Update every server that runs SoulEco.**

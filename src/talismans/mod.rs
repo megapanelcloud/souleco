@@ -32,6 +32,7 @@ use crate::talismans::book::Book;
 
 mod carriers;
 mod source;
+pub(crate) mod tools;
 
 use carriers::numbered;
 
@@ -172,6 +173,7 @@ pub fn start(s: &mut Setup<'_>) -> Result<Arc<dyn Module>> {
     };
     let _ = me.handlers.set(handlers);
     me.arm();
+    s.offers.talismans = Some(Arc::clone(&me));
     Ok(me)
 }
 

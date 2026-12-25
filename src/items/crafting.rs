@@ -256,7 +256,7 @@ pub(super) fn room(ctx: &Ctx<'_>, player: Uuid, stack: &ItemStack, size: u32) ->
 }
 
 /// Gives a player `count` of a stack in stacks of `size`; what does not fit drops.
-pub(super) fn give(ctx: &Ctx<'_>, player: Uuid, stack: &ItemStack, count: u32, size: u32) -> Result<()> {
+pub(crate) fn give(ctx: &Ctx<'_>, player: Uuid, stack: &ItemStack, count: u32, size: u32) -> Result<()> {
     let mut left = count;
     while left > 0 {
         let now = left.min(size.max(1));

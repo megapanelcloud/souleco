@@ -17,6 +17,9 @@ use crate::engine::compile::Compiler;
 use crate::engine::placed::Tracked;
 use crate::engine::{Engine, delivery, events};
 use crate::module::{Module, Reload, Setup};
+use crate::tools::gate::Gate;
+use crate::tools::kept::Kept;
+use crate::tools::{self, Modules};
 
 /// Builds a module in `load`.
 type Start = fn(&mut Setup<'_>) -> Result<Arc<dyn Module>>;
@@ -44,6 +47,8 @@ struct Core {
     lang: Lang,
     /// Problems from `load`, told once with those of the first reload.
     early: Mutex<Vec<String>>,
+    /// Closed when the plugin stops, for changes by functions.
+    gate: Arc<Gate>,
 }
 
 impl Core {
@@ -153,6 +158,7 @@ impl ConcurrentPlugin for SoulEco {
         events::register(load, &engine)?;
         readers(load)?;
         let mut modules = Vec::new();
+        let mut offers = Modules::default();
         let on = |name: &str| config.bool_or(&format!("modules.{name}"), true);
         let names: Vec<_> = MODULES.iter().map(|(name, _)| *name).filter(|n| on(n)).collect();
         for (name, _) in MODULES.iter().filter(|(name, _)| !names.contains(name)) {
@@ -160,7 +166,14 @@ impl ConcurrentPlugin for SoulEco {
         }
         for (name, start) in MODULES.iter().filter(|(name, _)| names.contains(name)) {
             files::write_defaults(&dir, name, &mut notes);
-            let mut setup = Setup { load, engine: &engine, dir: &dir, modules: &names, notes: &mut notes };
+            let mut setup = Setup {
+                load,
+                engine: &engine,
+                dir: &dir,
+                modules: &names,
+                notes: &mut notes,
+                offers: &mut offers,
+            };
             // One that cannot start must not keep the others from running.
             match start(&mut setup) {
                 Ok(module) => modules.push(module),
@@ -168,12 +181,18 @@ impl ConcurrentPlugin for SoulEco {
             }
         }
         commands(load)?;
+        let gate = Arc::new(Gate::default());
+        // Without the functions the plugin still works.
+        if let Err(e) = tools::register(load, &offers, &gate, Kept::new(&dir)) {
+            notes.push(format!("the functions for AI agents could not be offered: {e}"));
+        }
         let core = Arc::new(Core {
             engine: Arc::clone(&engine),
             modules,
             dir,
             lang: Lang::default(),
             early: Mutex::new(notes),
+            gate,
         });
         Ok(SoulEco { engine, core })
     }
@@ -201,6 +220,8 @@ impl ConcurrentPlugin for SoulEco {
     }
 
     fn disable(&self, ctx: &Ctx<'_>) -> Result<()> {
+        // Before anything is saved: functions change nothing from here on.
+        self.core.gate.close();
         // Items in open menus go where they belong before anything is taken down.
         self.engine.menus.close_all(ctx);
         // What waits for the next tick: the server drops the tasks of a plugin that stops.

@@ -87,6 +87,16 @@ impl Skills {
         self.save_all();
     }
 
+    /// The numbers of any player, as they are in memory or saved. Changes nothing. Reads
+    /// files, so it must run off the tick.
+    pub(in crate::skills) fn snapshot(&self, player: Uuid) -> Result<Values, String> {
+        let data = self.store.entry(player, false);
+        let loaded = self.store.load(&data, &self.slots, &self.config());
+        let values = loaded.map(|()| lock(&data.kept).values.clone());
+        self.store.release(&data);
+        values
+    }
+
     /// Changes the numbers of any player, online or not, and saves those who are not. Reads
     /// files, so it must run off the tick.
     pub fn change<R>(

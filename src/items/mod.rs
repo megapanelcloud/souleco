@@ -47,6 +47,7 @@ use crate::module::{Module, Reload, Setup};
 
 mod events;
 mod load;
+pub(crate) mod tools;
 
 use events::handlers;
 use load::definitions;
@@ -197,6 +198,7 @@ pub fn start(s: &mut Setup<'_>) -> Result<Arc<dyn Module>> {
     commands::register(s, &items)?;
     handlers(s, &items)?;
     items.arm();
+    s.offers.items = Some(Arc::clone(&items));
     Ok(Arc::new(Installed(items)))
 }
 

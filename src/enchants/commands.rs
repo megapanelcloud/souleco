@@ -1,6 +1,6 @@
 //! `/ecoenchants` and `/enchantinfo`.
 
-use crate::core::i18n::{self, Language};
+use crate::core::i18n;
 use std::sync::Arc;
 
 use soulshale_plugin::prelude::*;
@@ -18,7 +18,7 @@ use crate::plugin::SoulEco;
 type Node = Command<SoulEco, Concurrent>;
 
 /// A reason to stop a command: the name of the message.
-type Stop = &'static str;
+pub(super) type Stop = &'static str;
 
 /// Those of `all` that start with what was typed.
 fn starting<'a>(typed: &str, all: impl IntoIterator<Item = &'a str>) -> Vec<String> {
@@ -119,10 +119,10 @@ fn givebook(enchants: &Arc<Enchants>) -> Node {
 }
 
 /// Enchantments with their levels.
-type Listed = Vec<(Arc<Enchant>, u32)>;
+pub(super) type Listed = Vec<(Arc<Enchant>, u32)>;
 
 /// Reads `thor:2,sharpness 4`: the enchantments and how many books.
-fn parse_list(live: &Live, text: &str) -> std::result::Result<(Listed, u32), Stop> {
+pub(super) fn parse_list(live: &Live, text: &str) -> std::result::Result<(Listed, u32), Stop> {
     let mut words = text.split_whitespace();
     let mut list = Listed::new();
     for entry in words.next().unwrap_or_default().split(',').filter(|e| !e.is_empty()) {
@@ -260,13 +260,8 @@ fn info(enchants: &Arc<Enchants>) -> Node {
                         return Ok(1);
                     }
                     let level = level.unwrap_or(1).clamp(1, live.max_level(found).max(1));
-                    inv.reply(&text::colored(&found.title(level)))?;
-                    inv.reply(&text::colored(&found.describe(Language::English, level, None)))?;
-                    let lines = live.config.get("enchantinfo.item.lore").strings();
-                    for line in
-                        e.about(&live, Language::English, found, &lines).iter().filter(|l| !l.is_empty())
-                    {
-                        inv.reply(&text::colored(line))?;
+                    for line in e.told(&live, found, level) {
+                        inv.reply(&text::colored(&line))?;
                     }
                     Ok(1)
                 }),
@@ -275,6 +270,21 @@ fn info(enchants: &Arc<Enchants>) -> Node {
             missing.lang.reply(inv, "missing-enchant", &[]);
             Ok(0)
         })
+}
+
+/// Sets one enchantment on the item in the hand of a player; 0 takes it away. The level it had,
+/// or `None` for an empty hand. Runs on their owner.
+pub(super) fn apply_held(ctx: &Ctx<'_>, player: Uuid, key: &str, level: u32) -> Result<Option<u32>> {
+    let stack = inv::get(ctx, player, Slot::MainHand)?;
+    if stack.is_empty() {
+        return Ok(None);
+    }
+    let mut list = item::read(&stack);
+    let before = list.iter().find(|(k, _)| k == key).map_or(0, |(_, level)| *level);
+    item::set(&mut list, key, level);
+    item::write(&stack, &list)?;
+    inv::set(ctx, player, Slot::MainHand, &stack)?;
+    Ok(Some(before))
 }
 
 impl Enchants {
@@ -336,15 +346,10 @@ impl Enchants {
         let (module, e) = (Arc::clone(self), Arc::clone(e));
         // The console and command blocks run elsewhere than the player's world.
         scheduler::run_on(Owner::of_entity(player), 0, move |ctx| {
-            let stack = inv::get(ctx, player, Slot::MainHand)?;
-            let done = if stack.is_empty() {
-                "no-item"
-            } else {
-                let mut list = item::read(&stack);
-                item::set(&mut list, &e.key, level);
-                item::write(&stack, &list)?;
-                inv::set(ctx, player, Slot::MainHand, &stack)?;
-                if level > 0 { "added-enchant" } else { "removed-enchant" }
+            let done = match apply_held(ctx, player, &e.key, level)? {
+                None => "no-item",
+                Some(_) if level > 0 => "added-enchant",
+                Some(_) => "removed-enchant",
             };
             let name = Player::new(player).name()?;
             let language = i18n::of_reader(if let Sender::Player(p) = sender { Some(p) } else { None });

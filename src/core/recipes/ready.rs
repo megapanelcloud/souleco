@@ -1,6 +1,7 @@
 //! A recipe as the server takes it.
 
 use super::*;
+use crate::core::lent;
 
 /// The choice for an ingredient; `None` when the item does not exist.
 pub(super) fn choice(spec: &ItemSpec, items: &CustomItems) -> Result<Option<Choice>> {
@@ -114,7 +115,7 @@ impl Ready {
         } else {
             Vec::new()
         };
-        raw::recipes::add(&abi::recipes::Recipe {
+        lent::add_recipe(&abi::recipes::Recipe {
             size: abi::size_of::<abi::recipes::Recipe>(),
             key: abi::Str::new(key),
             recipe_type: if self.shapeless { recipe_type::SHAPELESS } else { recipe_type::SHAPED },

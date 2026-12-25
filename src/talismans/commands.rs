@@ -7,6 +7,8 @@ use soulshale_plugin::prelude::*;
 use soulshale_plugin::{Concurrent, ErrorCode, Invocation, OfflinePlayer, Sender};
 
 use crate::core::text;
+use crate::items::crafting::give as hand;
+use crate::items::definition::stack_size;
 use crate::plugin::SoulEco;
 use crate::talismans::{Talismans, bag, report};
 
@@ -24,14 +26,15 @@ type Node = Command<SoulEco, Concurrent>;
 
 /// What `/talismans bagslots` does with the number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Change {
+pub(super) enum Change {
     Add,
     Set,
     Remove,
 }
 
 impl Change {
-    const ALL: [(&str, Change); 3] = [("add", Change::Add), ("set", Change::Set), ("remove", Change::Remove)];
+    pub(super) const ALL: [(&str, Change); 3] =
+        [("add", Change::Add), ("set", Change::Set), ("remove", Change::Remove)];
 
     fn apply(self, now: u32, amount: u32) -> u32 {
         match self {
@@ -135,7 +138,7 @@ fn slots(me: &Arc<Talismans>) -> Node {
             .suggests(|_, _, _| Ok(["1", "2", "5", "10"].map(str::to_owned).into()))
             .executes(move |_, _, inv| {
                 let amount = inv.int("amount").and_then(|a| u32::try_from(a).ok()).unwrap_or(0);
-                run.change_slots(
+                run.command_slots(
                     inv.sender(),
                     inv.string("player").unwrap_or_default().to_owned(),
                     change,
@@ -179,13 +182,7 @@ impl Talismans {
         for player in &players {
             let (stack, player) = (talisman.item.try_clone()?, *player);
             scheduler::run_on(Owner::of_entity(player), 0, move |ctx| {
-                let mut left = amount;
-                while left > 0 {
-                    stack.set_count(left.min(64))?;
-                    ctx.player(player).give(&stack)?;
-                    left = left.saturating_sub(64);
-                }
-                Ok(())
+                hand(ctx, player, &stack, amount, stack_size(&stack))
             })?;
             let name = Player::new(player).name()?;
             self.lang.reply(inv, "give-success", &[("talisman", &talisman.name), ("recipient", &name)]);
@@ -194,34 +191,63 @@ impl Talismans {
     }
 
     /// `/talismans bagslots`, for players who are offline, too.
-    fn change_slots(
+    fn command_slots(
         self: &Arc<Self>,
         sender: Sender,
         name: String,
         change: Change,
         amount: u32,
     ) -> Result<()> {
-        if let Ok(player) = Player::find(&name) {
-            return self.change_online(sender, player.uuid(), change, amount);
+        let me = Arc::clone(self);
+        let who = Who::Name(name);
+        self.change_slots(who, change, amount, move |done| match done {
+            Ok(Slots { name, after, .. }) => {
+                me.tell(sender, "bagslots-success", &[("player", &name), ("slots", &after.to_string())]);
+            }
+            Err(Unchanged::NoPlayer) => me.tell(sender, "invalid-player", &[]),
+            Err(Unchanged::Failed(e)) => soulshale_plugin::error!("could not save the bag slots: {e}"),
+        })
+    }
+
+    /// Changes the bought slots of a player, online or not, and then calls `then`.
+    pub(super) fn change_slots(
+        self: &Arc<Self>,
+        who: Who,
+        change: Change,
+        amount: u32,
+        then: impl FnOnce(Changed) + Send + 'static,
+    ) -> Result<()> {
+        let online = match &who {
+            Who::Name(name) => Player::find(name).ok().map(|p| p.uuid()),
+            Who::Id(id) => Player::new(*id).name().is_ok().then_some(*id),
+        };
+        if let Some(player) = online {
+            return self.change_online(player, change, amount, then);
         }
         // Reads and writes the player's file.
         let me = Arc::clone(self);
         scheduler::run_async(move || {
-            let Some((player, name)) =
-                OfflinePlayer::find(&name).ok().filter(|(p, _)| p.has_played().unwrap_or(false))
-            else {
-                me.tell(sender, "invalid-player", &[]);
+            let found = match &who {
+                Who::Name(name) => OfflinePlayer::find(name).ok(),
+                Who::Id(id) => {
+                    let player = OfflinePlayer::of(*id);
+                    player.name().ok().flatten().map(|name| (player, name))
+                }
+            };
+            let Some((player, name)) = found.filter(|(p, _)| p.has_played().unwrap_or(false)) else {
+                then(Err(Unchanged::NoPlayer));
                 return;
             };
             match save_offline(player, change, amount) {
-                Ok(slots) => {
-                    me.tell(sender, "bagslots-success", &[("player", &name), ("slots", &slots.to_string())]);
+                Ok((before, after)) => {
+                    let player = player.uuid;
+                    then(Ok(Slots { player, name, before, after }));
                 }
                 // Joined in this moment.
                 Err(e) if e.code() == ErrorCode::WrongPhase => {
-                    report("the bag slots", me.change_online(sender, player.uuid, change, amount));
+                    report("the bag slots", me.change_online(player.uuid, change, amount, then));
                 }
-                Err(e) => soulshale_plugin::error!("could not save the bag slots of {name}: {e}"),
+                Err(e) => then(Err(Unchanged::Failed(format!("{name}: {e}")))),
             }
         })
         .map(|_| ())
@@ -229,38 +255,61 @@ impl Talismans {
 
     fn change_online(
         self: &Arc<Self>,
-        sender: Sender,
         player: Uuid,
         change: Change,
         amount: u32,
+        then: impl FnOnce(Changed) + Send + 'static,
     ) -> Result<()> {
         let me = Arc::clone(self);
         scheduler::run_on(Owner::of_entity(player), 0, move |ctx| {
-            let slots = change.apply(bag::bought(ctx, player), amount);
-            me.set_slots(ctx, player, slots)?;
+            let before = bag::bought(ctx, player);
+            let after = change.apply(before, amount);
+            me.set_slots(ctx, player, after)?;
             let name = Player::new(player).name()?;
-            me.tell(sender, "bagslots-success", &[("player", &name), ("slots", &slots.to_string())]);
+            then(Ok(Slots { player, name, before, after }));
             Ok(())
         })
         .map(|_| ())
     }
 }
 
+/// Who `change_slots` is for.
+pub(super) enum Who {
+    Name(String),
+    Id(Uuid),
+}
+
+/// The bought slots of a player, changed.
+pub(super) struct Slots {
+    pub player: Uuid,
+    pub name: String,
+    pub before: u32,
+    pub after: u32,
+}
+
+/// Why nothing was changed.
+pub(super) enum Unchanged {
+    NoPlayer,
+    Failed(String),
+}
+
+pub(super) type Changed = std::result::Result<Slots, Unchanged>;
+
 /// Changes the bought slots in the file of a player who is offline.
-fn save_offline(player: OfflinePlayer, change: Change, amount: u32) -> Result<u32> {
+fn save_offline(player: OfflinePlayer, change: Change, amount: u32) -> Result<(u32, u32)> {
     let saved = player.saved_data()?.ok_or_else(|| Error::new(ErrorCode::NotFound, "no saved data"))?;
-    let (data, slots) = changed_data(&Compound::from_bytes(&saved)?, change, amount);
+    let (data, before, after) = changed_data(&Compound::from_bytes(&saved)?, change, amount);
     player.save_data(&Compound::new().with(SAVED_DATA, Nbt::Compound(data)).to_bytes())?;
-    Ok(slots)
+    Ok((before, after))
 }
 
 /// The persistent data of a saved player with the bought slots changed; everything else stays.
-fn changed_data(saved: &Compound, change: Change, amount: u32) -> (Compound, u32) {
+fn changed_data(saved: &Compound, change: Change, amount: u32) -> (Compound, u32, u32) {
     let mut data = saved.get(SAVED_DATA).and_then(Nbt::as_compound).cloned().unwrap_or_default();
     let now = data.get(bag::SLOTS).and_then(Nbt::as_i64).and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
     let slots = change.apply(now, amount);
     data.insert(bag::SLOTS, Nbt::Int(i32::try_from(slots).unwrap_or(i32::MAX)));
-    (data, slots)
+    (data, now, slots)
 }
 
 #[cfg(test)]
@@ -279,11 +328,11 @@ mod tests {
     fn offline_changes_keep_other_data() {
         let own = Compound::new().with("other:key", Nbt::String("x".into())).with(bag::SLOTS, Nbt::Int(4));
         let saved = Compound::new().with("Health", Nbt::Float(20.0)).with(SAVED_DATA, Nbt::Compound(own));
-        let (data, slots) = changed_data(&saved, Change::Add, 3);
-        assert_eq!(slots, 7);
+        let (data, before, slots) = changed_data(&saved, Change::Add, 3);
+        assert_eq!((before, slots), (4, 7));
         assert_eq!(data.get(bag::SLOTS), Some(&Nbt::Int(7)));
         assert_eq!(data.get("other:key").and_then(Nbt::as_str), Some("x"));
-        let (data, slots) = changed_data(&Compound::new(), Change::Set, 2);
+        let (data, _, slots) = changed_data(&Compound::new(), Change::Set, 2);
         assert_eq!((data.len(), slots), (1, 2));
     }
 }

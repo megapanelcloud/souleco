@@ -1,6 +1,6 @@
 id = "souleco"
 name = "SoulEco"
-version = "0.1.6"
+version = "0.1.7"
 api = "1.0"
 library = "souleco"
 threading = "concurrent"

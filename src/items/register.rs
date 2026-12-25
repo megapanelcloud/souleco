@@ -7,8 +7,8 @@ use soulshale_plugin::abi::recipes::{
 };
 use soulshale_plugin::abi::{Items, Str};
 use soulshale_plugin::prelude::*;
-use soulshale_plugin::raw;
 
+use crate::core::lent;
 use crate::items::recipe::{Part, Recipe, Want};
 
 /// The persistent data key of stacks that only stand in the recipe book.
@@ -138,7 +138,7 @@ fn add(key: &str, result: &ItemStack, kind: u32, fill: impl FnOnce(&mut raw_reci
         trim_pattern: Str::EMPTY,
     };
     fill(&mut recipe);
-    raw::recipes::add(&recipe).map(|_| ())
+    lent::add_recipe(&recipe).map(|_| ())
 }
 
 #[cfg(test)]

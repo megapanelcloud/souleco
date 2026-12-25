@@ -18,6 +18,8 @@ use crate::plugin::SoulEco;
 
 mod run;
 
+pub(in crate::items) use run::take;
+
 /// The command and its aliases.
 const NAMES: [&str; 5] = ["ecoitems", "ei", "e", "ecoi", "items"];
 /// The subcommands with their defaults.

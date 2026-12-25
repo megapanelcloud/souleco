@@ -163,7 +163,7 @@ fn player_argument(skills: &Arc<Skills>, what: Everyone) -> Cmd {
 
 /// `reset` and `recount`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Everyone {
+pub(super) enum Everyone {
     Reset,
     Recount,
 }
@@ -221,7 +221,7 @@ fn admin_command(skills: &Arc<Skills>) -> Cmd {
 
 /// Something `give` and `set` can change.
 #[derive(Clone, Copy, Debug)]
-enum Thing {
+pub(super) enum Thing {
     Skill(usize),
     Level(usize),
     Magic(usize),
