@@ -13,7 +13,7 @@ use soulshale_plugin::{ErrorCode, World, WorldHandle};
 use crate::core::snbt;
 use crate::core::util::{self, FastMap, Id, Spot, lock};
 use crate::engine::Engine;
-use crate::engine::collect;
+use crate::engine::collect::{self, Rooms};
 use crate::engine::drops::DropOp;
 use crate::engine::held::{self, Carried};
 use crate::engine::kept::Kept;
@@ -125,6 +125,8 @@ pub struct Plans {
     pub blocks: Kept<Delivery>,
     /// Items that are still their collector's alone.
     pub owned: Kept<Vec<Uuid>>,
+    /// The room of the players that items were sent to in this tick.
+    pub rooms: Rooms,
 }
 
 impl Plans {
@@ -260,36 +262,41 @@ pub fn deliver(engine: &Arc<Engine>, ctx: &Ctx<'_>, delivery: Delivery, stopping
             false
         }
     });
-    let held = plan.held.counts(&stacks);
-    let settled =
-        settle(&stacks, &held, |loot| plan.ops.iter().try_for_each(|op| op.apply(engine, loot).map(|_| ())));
-    let settled = settled.unwrap_or_else(|e| {
-        util::failed("the effects on drops", &e);
-        Settled { back: stacks.iter().map(|_| Back::Keep).collect(), extra: Vec::new() }
+    // Without an effect on them the stacks stay as they are and need no copies.
+    let changed = (!plan.ops.is_empty()).then(|| {
+        let held = plan.held.counts(&stacks);
+        settle(&stacks, &held, |loot| plan.ops.iter().try_for_each(|op| op.apply(engine, loot).map(|_| ())))
     });
+    let settled =
+        changed.and_then(|settled| settled.map_err(|e| util::failed("the effects on drops", &e)).ok());
+    let settled = settled
+        .unwrap_or_else(|| Settled { back: stacks.iter().map(|_| Back::Keep).collect(), extra: Vec::new() });
+    // Each item entity with what lies in it.
     let mut all = Vec::with_capacity(items.len());
-    for ((item, delay), back) in items.into_iter().zip(settled.back) {
-        match back {
-            Back::Keep => {}
-            Back::Set(stack) => {
-                if let Err(e) = ctx.entity(item).set_slot("contents", &stack) {
+    for (((item, delay), stack), back) in items.into_iter().zip(stacks).zip(settled.back) {
+        let stack = match back {
+            Back::Keep => stack,
+            Back::Set(new) => match ctx.entity(item).set_slot("contents", &new) {
+                Ok(()) => new,
+                Err(e) => {
                     util::failed("a drop an effect could not change", &e);
+                    stack
                 }
-            }
+            },
             Back::Remove => {
                 if let Err(e) = ctx.entity(item).remove() {
                     util::failed("a drop an effect could not remove", &e);
                 }
                 continue;
             }
-        }
-        all.push((item, delay));
+        };
+        all.push(((item, delay), stack));
     }
-    let new = settled.extra.iter().chain(&plan.loot);
-    all.extend(new.filter_map(|stack| spawn(ctx, world, at, stack)));
+    let new = settled.extra.into_iter().chain(plan.loot);
+    all.extend(new.filter_map(|stack| spawn(ctx, world, at, &stack).map(|item| (item, stack))));
     match plan.player.filter(|_| plan.collect) {
         Some(player) => collect::to_player(engine, ctx, player, all, stopping),
-        None => all.into_iter().for_each(|(item, delay)| release(ctx, item, delay)),
+        None => all.into_iter().for_each(|((item, delay), _)| release(ctx, item, delay)),
     }
 }
 

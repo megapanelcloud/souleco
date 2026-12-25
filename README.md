@@ -137,8 +137,9 @@ All of them: [skills](docs/skills.md), [talismans](docs/talismans.md),
   [Blocks and drops](docs/effects.md#blocks-and-drops).
 * Telekinesis lays the drops at the player's feet for the server to pick up: a hopper under them
   or a mob that collects items can be faster.
-* Area mining together with Telekinesis costs noticeably more server time than in 0.1.5, up to
-  about twice as much for one break with radius 3 in a local test.
+* Area mining together with Telekinesis costs noticeably more server time than in 0.1.5. Every
+  drop is moved on its own, up to 256 blocks in one tick: with radius 3 that tick can take longer
+  than the 50 ms a tick has.
 
 ## Performance
 
