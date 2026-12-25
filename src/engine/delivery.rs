@@ -4,18 +4,20 @@
 //! them, and a new list takes the place of theirs. SoulEco therefore never writes that list: it
 //! works on the item entities themselves a tick later, when every plugin has had its say.
 
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use soulshale_plugin::prelude::*;
-use soulshale_plugin::{World, WorldHandle};
+use soulshale_plugin::{ErrorCode, World, WorldHandle};
 
 use crate::core::snbt;
 use crate::core::util::{self, FastMap, Id, Spot, lock};
 use crate::engine::Engine;
+use crate::engine::collect;
 use crate::engine::drops::DropOp;
 use crate::engine::held::{self, Carried};
-use crate::engine::settle::{Back, settle};
+use crate::engine::kept::Kept;
+use crate::engine::settle::{Back, Settled, settle};
 
 /// The pickup delay of an item nothing picks up and nothing merges into.
 const WAIT: i64 = 32767;
@@ -119,6 +121,10 @@ pub struct Plans {
     /// Of mobs whose items are still to appear.
     mobs: Mutex<Vec<(Id, Delivery)>>,
     waiting: AtomicUsize,
+    /// Of blocks, until the tick after their event.
+    pub blocks: Kept<Delivery>,
+    /// Items that are still their collector's alone.
+    pub owned: Kept<Vec<Uuid>>,
 }
 
 impl Plans {
@@ -154,6 +160,15 @@ impl Plans {
         }
         mobs.push((mob, delivery));
         self.waiting.store(mobs.len(), Ordering::Release);
+    }
+
+    /// Takes every delivery that still waits for its tick.
+    pub fn rest(&self) -> Vec<Delivery> {
+        let mut all = self.blocks.rest();
+        let mobs = std::mem::take(&mut *lock(&self.mobs));
+        self.waiting.store(0, Ordering::Release);
+        all.extend(mobs.into_iter().map(|(_, delivery)| delivery));
+        all
     }
 
     /// The mob that died right there and has business with its items.
@@ -195,7 +210,8 @@ pub fn hold(ctx: &Ctx<'_>, item: Uuid) -> Waiting {
     (item, delay)
 }
 
-fn release(ctx: &Ctx<'_>, item: Uuid, delay: i64) {
+/// Lets an item be picked up again after `delay` ticks.
+pub fn release(ctx: &Ctx<'_>, item: Uuid, delay: i64) {
     if let Err(e) = ctx.entity(item).merge_nbt(&format!("{{PickupDelay:{delay}s}}")) {
         util::failed("the pickup delay of a drop", &e);
     }
@@ -217,40 +233,53 @@ fn spawn(ctx: &Ctx<'_>, world: WorldHandle, at: Vec3, stack: &ItemStack) -> Opti
     }
 }
 
-/// Lays an item at the player's feet for the server to pick up: a full inventory and whatever
-/// forbids picking it up leave it lying there.
-fn hand_over(ctx: &Ctx<'_>, item: Uuid, player: Uuid) -> Result<()> {
-    let to = ctx.entity(player).location()?;
-    let entity = ctx.entity(item);
-    entity.teleport(&to)?;
-    entity.set_velocity(Vec3 { x: 0.0, y: 0.0, z: 0.0 })?;
-    entity.merge_nbt("{PickupDelay:0s}")
-}
-
 /// Does what was planned with what is there. An item another plugin took or removed stays gone.
-pub fn deliver(engine: &Engine, ctx: &Ctx<'_>, delivery: Delivery) -> Result<()> {
+/// A step that fails leaves its item as it is; the others still get theirs.
+pub fn deliver(engine: &Arc<Engine>, ctx: &Ctx<'_>, delivery: Delivery, stopping: bool) {
     let Delivery { plan, world, at, mut items } = delivery;
     if plan.cancelled {
-        return items.into_iter().try_for_each(|(item, _)| ctx.entity(item).remove());
+        for (item, _) in items {
+            if let Err(e) = ctx.entity(item).remove() {
+                util::failed("a drop that was cancelled", &e);
+            }
+        }
+        return;
     }
     let mut stacks = Vec::new();
-    items.retain(|(item, _)| match ctx.entity(*item).slot("contents") {
+    items.retain(|&(item, delay)| match ctx.entity(item).slot("contents") {
         Ok(stack) if !stack.is_empty() => {
             stacks.push(stack);
             true
         }
-        _ => false,
+        Ok(_) => false,
+        Err(e) => {
+            if e.code() != ErrorCode::NotFound {
+                util::failed("a drop that cannot be read", &e);
+                release(ctx, item, delay);
+            }
+            false
+        }
     });
     let held = plan.held.counts(&stacks);
     let settled =
-        settle(&stacks, &held, |loot| plan.ops.iter().try_for_each(|op| op.apply(engine, loot).map(|_| ())))?;
+        settle(&stacks, &held, |loot| plan.ops.iter().try_for_each(|op| op.apply(engine, loot).map(|_| ())));
+    let settled = settled.unwrap_or_else(|e| {
+        util::failed("the effects on drops", &e);
+        Settled { back: stacks.iter().map(|_| Back::Keep).collect(), extra: Vec::new() }
+    });
     let mut all = Vec::with_capacity(items.len());
     for ((item, delay), back) in items.into_iter().zip(settled.back) {
         match back {
             Back::Keep => {}
-            Back::Set(stack) => ctx.entity(item).set_slot("contents", &stack)?,
+            Back::Set(stack) => {
+                if let Err(e) = ctx.entity(item).set_slot("contents", &stack) {
+                    util::failed("a drop an effect could not change", &e);
+                }
+            }
             Back::Remove => {
-                ctx.entity(item).remove()?;
+                if let Err(e) = ctx.entity(item).remove() {
+                    util::failed("a drop an effect could not remove", &e);
+                }
                 continue;
             }
         }
@@ -258,16 +287,18 @@ pub fn deliver(engine: &Engine, ctx: &Ctx<'_>, delivery: Delivery) -> Result<()>
     }
     let new = settled.extra.iter().chain(&plan.loot);
     all.extend(new.filter_map(|stack| spawn(ctx, world, at, stack)));
-    let collector = plan.player.filter(|_| plan.collect);
-    for (item, delay) in all {
-        match collector.map(|player| hand_over(ctx, item, player)) {
-            Some(Ok(())) => {}
-            Some(Err(e)) => {
-                util::failed("telekinesis leaves a drop where it is", &e);
-                release(ctx, item, delay);
-            }
-            None => release(ctx, item, delay),
-        }
+    match plan.player.filter(|_| plan.collect) {
+        Some(player) => collect::to_player(engine, ctx, player, all, stopping),
+        None => all.into_iter().for_each(|(item, delay)| release(ctx, item, delay)),
     }
-    Ok(())
+}
+
+/// Delivers everything that waits, for a plugin that stops: no later task will.
+pub fn finish(engine: &Arc<Engine>, ctx: &Ctx<'_>) {
+    for delivery in engine.plans.rest() {
+        deliver(engine, ctx, delivery, true);
+    }
+    for items in engine.plans.owned.rest() {
+        collect::free(ctx, &items);
+    }
 }

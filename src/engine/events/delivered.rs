@@ -41,9 +41,15 @@ pub(super) fn block_settled(
     };
     let (world, pos) = (e.world(), e.pos());
     let delivery = Delivery { plan, world, at: util::center(pos), items };
+    let id = engine.plans.blocks.keep(delivery);
     let engine = Arc::clone(engine);
-    scheduler::run_on(Owner::of_block(world, pos), 1, move |ctx| delivery::deliver(&engine, ctx, delivery))
-        .map(|_| ())
+    scheduler::run_on(Owner::of_block(world, pos), 1, move |ctx| {
+        if let Some(delivery) = engine.plans.blocks.take(id) {
+            delivery::deliver(&engine, ctx, delivery, false);
+        }
+        Ok(())
+    })
+    .map(|_| ())
 }
 
 pub(super) fn entity_settled(
@@ -63,10 +69,10 @@ pub(super) fn entity_settled(
     engine.plans.expect(mob, Delivery { plan, world, at, items: Vec::new() });
     let engine = Arc::clone(engine);
     scheduler::run_on(Owner::of_block(world, util::block_at(at)), 1, move |ctx| {
-        match engine.plans.collect(mob) {
-            Some(delivery) => delivery::deliver(&engine, ctx, delivery),
-            None => Ok(()),
+        if let Some(delivery) = engine.plans.collect(mob) {
+            delivery::deliver(&engine, ctx, delivery, false);
         }
+        Ok(())
     })
     .map(|_| ())
 }

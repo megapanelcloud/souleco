@@ -135,6 +135,10 @@ All of them: [skills](docs/skills.md), [talismans](docs/talismans.md),
   them. SoulEco therefore works on the items in the world, but Telekinesis does not fetch items
   another plugin adds to the drops of a block: they lie where the block was. Details:
   [Blocks and drops](docs/effects.md#blocks-and-drops).
+* Telekinesis lays the drops at the player's feet for the server to pick up: a hopper under them
+  or a mob that collects items can be faster.
+* Area mining together with Telekinesis costs noticeably more server time than in 0.1.5, up to
+  about twice as much for one break with radius 3 in a local test.
 
 ## Performance
 

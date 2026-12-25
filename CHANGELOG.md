@@ -15,8 +15,10 @@ Changed:
 
 * The effects on drops now work on the items in the world, one tick after the block broke or the
   mob died.
-* Telekinesis moves the drops to the player, who picks them up like any other item: a full
-  inventory and plugins that forbid picking up leave them at the player's feet.
+* Telekinesis moves the drops to the player, who picks them up like any other item. For two
+  seconds nobody else can. What does not fit into the inventory stays where the block was or the
+  mob died; what another plugin forbids to pick up lies at the player's feet.
+* A server stop or plugin reload right after a block broke delivers its drops at once.
 * Linux packages load on glibc 2.28 and later.
 
 ## 0.1.5

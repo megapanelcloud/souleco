@@ -285,8 +285,14 @@ the configuration says. Filters on the drops of a trigger see the loot only.
 right after the block broke or the mob died, so that they also work with drops another plugin
 changed:
 
-* An item another plugin took, removed or kept from appearing stays gone. With a full inventory, or
-  where another plugin forbids picking up, telekinesis leaves the items at the player's feet.
+* An item another plugin took, removed or kept from appearing stays gone.
+* Telekinesis lays the items at the player's feet, where for two seconds nobody else can pick them
+  up. What does not fit into the inventory stays where the block was or the mob died. What another
+  plugin forbids to pick up stays at the player's feet, free for everybody after the two seconds.
+* Hoppers and mobs that pick up items do not ask whose an item is: a hopper under the player's feet
+  can take it first.
+* A server stop or plugin reload between a block breaking and the next tick delivers at once,
+  telekinesis straight into the inventory.
 * Soulshale (up to beta.39) shows a plugin only the drops as they were before another plugin
   changed them. Filters and the value `%v%` of the two drop triggers count those.
 * Items another plugin *adds* to the drops of a block are not moved by telekinesis; they lie where

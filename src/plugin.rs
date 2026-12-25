@@ -15,7 +15,7 @@ use crate::core::recipes::Recipes;
 use crate::core::util::{FastMap, lock};
 use crate::engine::compile::Compiler;
 use crate::engine::placed::Tracked;
-use crate::engine::{Engine, events};
+use crate::engine::{Engine, delivery, events};
 use crate::module::{Module, Reload, Setup};
 
 /// Builds a module in `load`.
@@ -203,6 +203,8 @@ impl ConcurrentPlugin for SoulEco {
     fn disable(&self, ctx: &Ctx<'_>) -> Result<()> {
         // Items in open menus go where they belong before anything is taken down.
         self.engine.menus.close_all(ctx);
+        // What waits for the next tick: the server drops the tasks of a plugin that stops.
+        delivery::finish(&self.engine, ctx);
         self.engine.set_running(false);
         for state in self.engine.players() {
             self.engine.leave(ctx, state.uuid);

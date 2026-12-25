@@ -12,6 +12,7 @@
 
 pub mod attributes;
 pub mod chains;
+pub mod collect;
 pub mod compile;
 pub mod conditions;
 pub mod delivery;
@@ -21,7 +22,9 @@ pub mod events;
 pub mod filters;
 pub mod held;
 pub mod holder;
+pub mod kept;
 pub mod placed;
+pub mod room;
 pub mod settle;
 pub mod trigger;
 
