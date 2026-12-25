@@ -8,6 +8,7 @@ use soulshale_plugin::{BlockState, abi};
 use crate::core::expr::{Var, Vars};
 use crate::core::util;
 use crate::engine::Engine;
+use crate::engine::drops::DropOp;
 
 mod slot;
 
@@ -170,7 +171,7 @@ pub struct BlockRef {
 }
 
 /// What handlers may change about the event; the event handler applies it afterwards.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct Outcome {
     /// The number of the event: damage, experience, durability, healing.
     pub amount: f64,
@@ -178,10 +179,8 @@ pub struct Outcome {
     pub cancelled: bool,
     /// The loot of a drop trigger.
     pub drops: Vec<ItemStack>,
-    /// What the mob or block only held: it drops too, but is never multiplied or changed.
-    pub held: Vec<ItemStack>,
-    /// Whether an effect changed `drops` or `held`.
-    pub drops_changed: bool,
+    /// What effects changed about the drops, to run again on what really comes into the world.
+    pub ops: Vec<DropOp>,
     /// The experience of a drop trigger.
     pub xp: f64,
     /// Whether the drops and experience go to the player once every effect of the drop has run.
@@ -312,6 +311,15 @@ impl<'a> Trigger<'a> {
     pub fn item(mut self, item: abi::ItemStack) -> Trigger<'a> {
         self.item = (item != abi::item_stack::EMPTY).then_some(item);
         self
+    }
+
+    /// Changes the drops now and notes the change for when they come into the world; whether it
+    /// changed anything.
+    pub fn change_drops(&mut self, op: DropOp) -> Result<bool> {
+        let (changed, xp) = op.apply(self.engine, &mut self.out.drops)?;
+        self.out.xp += xp;
+        self.out.ops.push(op);
+        Ok(changed)
     }
 
     /// The player.

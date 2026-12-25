@@ -53,6 +53,10 @@ Code, comments, messages and docs are in English.
 
 ## Things to know about the SDK
 
+* Never write the list of drops (`set_drops` on `BlockDrop` or `EntityDrops`): up to beta.39 every
+  handler sees the drops as they were before any handler changed them, so writing them back loses or
+  duplicates items. Plan the change in `engine.plans`; `engine/delivery.rs` does it on the item
+  entities after the event.
 * `load` runs before the worlds exist. `registry_entries`, `tag_entries` and data pack functions
   fail there; read and compile in `Module::reload`, which runs from `enable` on.
 * The plugin is concurrent: handlers of several worlds run at the same time.

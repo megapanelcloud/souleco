@@ -36,6 +36,7 @@ All of them use the same [effects, triggers, filters and conditions](docs/effect
 ## Requirements
 
 * Soulshale 0.1.0-beta.38 (Minecraft 26.4.1) or a later version with the same plugin API
+  (drops: tested on beta.39)
 * Optional: [soulshale-placeholders](https://github.com/MobilGame06/soulshale-placeholders) for
   placeholders in other plugins, an economy plugin for the effects with money, a permissions
   plugin
@@ -130,6 +131,10 @@ All of them: [skills](docs/skills.md), [talismans](docs/talismans.md),
 * Marks of placed blocks made by 0.1.0 are not carried over.
 * After a crash up to five minutes of skill progress are lost.
 * `alt_click` also runs when another plugin cancelled the click.
+* Soulshale up to beta.39 shows a plugin the drops as they were before another plugin changed
+  them. SoulEco therefore works on the items in the world, but Telekinesis does not fetch items
+  another plugin adds to the drops of a block: they lie where the block was. Details:
+  [Blocks and drops](docs/effects.md#blocks-and-drops).
 
 ## Performance
 

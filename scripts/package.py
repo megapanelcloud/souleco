@@ -8,12 +8,14 @@
 import hashlib
 import os
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+GLIBC = "2.28"
 DOCS = [
     "README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "THIRD_PARTY_LICENSES",
     "LICENSES/Apache-2.0.txt", "LICENSES/eco-MIT.txt",
@@ -39,6 +41,13 @@ def build(triple: str, target: Path) -> Path:
     environment = {**os.environ, "RUSTFLAGS": f"{os.environ.get('RUSTFLAGS', '')} {flags}".strip()}
     # A folder of its own keeps the different flags from rebuilding everything in target/release.
     command = ["cargo", "build", "--locked", "--release", "--target", triple, "--target-dir", str(target)]
+    if triple.endswith("linux-gnu"):
+        if shutil.which("cargo-zigbuild"):
+            # The library then also loads on older distributions.
+            command[1:2] = ["zigbuild"]
+            command[command.index(triple)] = f"{triple}.{GLIBC}"
+        else:
+            print("cargo-zigbuild is missing: the package needs the glibc of this machine", file=sys.stderr)
     subprocess.run(command, check=True, cwd=ROOT, env=environment)
     return target / triple / "release" / library(triple)
 

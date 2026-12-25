@@ -5,13 +5,14 @@ use std::sync::Arc;
 use soulshale_plugin::abi::events::fish_state;
 use soulshale_plugin::abi::game_mode;
 use soulshale_plugin::prelude::*;
-use soulshale_plugin::{BlockState, abi, event};
+use soulshale_plugin::{BlockState, event};
 
 use crate::core::files::Definition;
 use crate::core::lookup::ItemSpec;
 use crate::core::util::{self, FastMap, FastSet, block_at, some};
 use crate::core::yaml::Node;
 use crate::engine::compile::Compiler;
+use crate::engine::delivery::Source;
 use crate::engine::holder::Test;
 use crate::engine::trigger::{Slot, Trigger, TriggerData, TriggerKind};
 use crate::engine::{Engine, passes};
@@ -212,14 +213,6 @@ fn is_builder(player: Uuid) -> bool {
         .is_ok_and(|i| matches!(i.game_mode, game_mode::CREATIVE | game_mode::SPECTATOR))
 }
 
-fn copies(list: &[soulshale_plugin::event::ItemRef<'_>]) -> Result<Vec<ItemStack>> {
-    list.iter().map(|i| i.to_owned()).collect()
-}
-
-fn handles(list: &[ItemStack]) -> Vec<abi::ItemStack> {
-    list.iter().map(ItemStack::handle).collect()
-}
-
 fn experience(rules: &[&Arc<Rule>]) -> i32 {
     i32::try_from(rules.iter().map(|r| r.xp.roll()).sum::<u32>()).unwrap_or(0)
 }
@@ -240,14 +233,11 @@ impl Items {
         if hit.is_empty() {
             return Ok(());
         }
-        let mut drops = copies(&e.drops())?;
-        let before = drops.len();
+        let mut loot = Vec::new();
         for rule in &hit {
-            place.roll(rule, &mut drops)?;
+            place.roll(rule, &mut loot)?;
         }
-        if drops.len() > before {
-            e.set_drops(&handles(&drops));
-        }
+        self.engine.plans.plan(Source::block(e.world(), e.pos()), |plan| plan.loot.append(&mut loot));
         e.set_experience(e.experience().saturating_add(experience(&hit)));
         Ok(())
     }
@@ -267,14 +257,11 @@ impl Items {
         if hit.is_empty() {
             return Ok(());
         }
-        let mut drops = copies(&e.drops())?;
-        let before = drops.len();
+        let mut loot = Vec::new();
         for rule in &hit {
-            place.roll(rule, &mut drops)?;
+            place.roll(rule, &mut loot)?;
         }
-        if drops.len() > before {
-            e.set_drops(&handles(&drops));
-        }
+        self.engine.plans.plan(Source::Mob(util::id(e.entity())), |plan| plan.loot.append(&mut loot));
         e.set_experience(e.experience().saturating_add(experience(&hit)));
         Ok(())
     }

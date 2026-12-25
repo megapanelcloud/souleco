@@ -115,6 +115,14 @@ fn combat<P: ConcurrentPlugin>(
             entity_drops(n, ctx, e);
             Ok(())
         };
+        // Always: custom loot needs it even where no effect does.
+        ALWAYS, event::EntityDrops, nested(), priority(Priority::MONITOR) => |e, n, ctx| {
+            entity_settled(n, ctx, e)
+        };
+        on(&[T::EntityItemDrop]), event::EntitySpawn, nested(), priority(Priority::MONITOR), ignore_cancelled() => |e, n, ctx| {
+            item_spawns(n, ctx, e);
+            Ok(())
+        };
     }
     Ok(())
 }
@@ -157,6 +165,9 @@ fn blocks<P: ConcurrentPlugin>(
         on(&[T::BlockItemDrop, T::MineBlock, T::ClickBlock]), event::BlockDrop, nested(), priority(Priority::HIGH), ignore_cancelled() => |e, n, ctx| {
             block_drop(n, ctx, e);
             Ok(())
+        };
+        ALWAYS, event::BlockDrop, nested(), priority(Priority::MONITOR) => |e, n, ctx| {
+            block_settled(n, ctx, e)
         };
     }
     Ok(())

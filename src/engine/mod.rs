@@ -14,12 +14,15 @@ pub mod attributes;
 pub mod chains;
 pub mod compile;
 pub mod conditions;
+pub mod delivery;
+pub mod drops;
 pub mod effects;
 pub mod events;
 pub mod filters;
 pub mod held;
 pub mod holder;
 pub mod placed;
+pub mod settle;
 pub mod trigger;
 
 use std::collections::VecDeque;
@@ -159,6 +162,8 @@ pub struct Engine {
     pub placed: placed::Placed,
     /// What dying mobs carried.
     pub dying: held::Dying,
+    /// What waits for the drops of an event.
+    pub plans: delivery::Plans,
     settings: RwLock<Arc<Settings>>,
     attributes: attributes::Keys,
     effects: RwLock<FastMap<String, BuildEffect>>,
@@ -200,6 +205,7 @@ impl Engine {
             recipes: Arc::default(),
             placed: placed::Placed::default(),
             dying: held::Dying::new()?,
+            plans: delivery::Plans::default(),
             settings: RwLock::default(),
             attributes: attributes::Keys::resolve(),
             effects: RwLock::default(),

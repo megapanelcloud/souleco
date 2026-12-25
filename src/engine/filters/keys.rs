@@ -8,6 +8,8 @@ pub struct Keys {
     pub player: Key,
     /// `water`.
     pub water: Key,
+    /// `item`: an item lying in the world.
+    pub item: Key,
     /// `trident`.
     pub trident: Key,
     /// `arrow`, `spectral_arrow`.
@@ -51,6 +53,7 @@ impl Keys {
         Ok(Keys {
             player: key("player")?,
             water: key("water")?,
+            item: key("item")?,
             trident: key("trident")?,
             arrows: [key("arrow")?, key("spectral_arrow")?],
             bow: key("bow")?,

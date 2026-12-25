@@ -122,17 +122,23 @@ fn held_counts<K: Copy + PartialEq>(drops: &[(K, u32)], carried: &[(K, u32)], on
     held
 }
 
+/// How many items of each drop the mob carried.
+pub fn counts(drops: &[ItemStack], carried: &Carried) -> Vec<u32> {
+    let sized: Vec<(Key, u32)> =
+        drops.iter().map(|d| (d.kind().unwrap_or(Key::NONE), d.count().unwrap_or(0))).collect();
+    held_counts(&sized, &carried.items, carried.only)
+}
+
 /// The drops of a mob as loot and carried items. Without knowing what it carried, nothing counts
 /// as loot.
 pub fn split(drops: Vec<ItemStack>, carried: Option<&Carried>) -> (Vec<ItemStack>, Vec<ItemStack>) {
     let Some(carried) = carried else {
         return (Vec::new(), drops);
     };
-    let sized: Vec<(Key, u32)> =
-        drops.iter().map(|d| (d.kind().unwrap_or(Key::NONE), d.count().unwrap_or(0))).collect();
-    let counts = held_counts(&sized, &carried.items, carried.only);
+    let counts = counts(&drops, carried);
     let (mut loot, mut held) = (Vec::new(), Vec::new());
-    for ((stack, (_, count)), taken) in drops.into_iter().zip(sized).zip(counts) {
+    for (stack, taken) in drops.into_iter().zip(counts) {
+        let count = stack.count().unwrap_or(0);
         if taken == 0 {
             loot.push(stack);
             continue;

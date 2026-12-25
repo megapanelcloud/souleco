@@ -1,5 +1,7 @@
 //! Effects on blocks and drops.
 
+use std::sync::Arc;
+
 use soulshale_plugin::prelude::*;
 use soulshale_plugin::{BlockBox, BlockState, raw};
 
@@ -8,6 +10,7 @@ use crate::core::lookup::ItemSpec;
 use crate::core::util::{self, FastSet, Spot};
 use crate::engine::Engine;
 use crate::engine::compile::{Args, Built};
+use crate::engine::drops::DropOp;
 use crate::engine::effects::breaking::break_all;
 use crate::engine::effects::{Run, after_event, count, run, ticks};
 use crate::engine::trigger::{Slot, Trigger, TriggerKind};
@@ -174,25 +177,8 @@ fn collecting(engine: &Engine) {
         Some(Built::Triggered(on, Box::new(effect)))
     });
     engine.register_effect("autosmelt", |args| {
-        let drop_xp = args.bool("drop_xp", true);
-        run(move |t| {
-            let mut any = false;
-            let mut drops = std::mem::take(&mut t.out.drops);
-            for stack in &mut drops {
-                let Some(smelted) = t.engine.smelted(stack.kind()?) else {
-                    continue;
-                };
-                let count = stack.count()?;
-                *stack = ItemStack::new(smelted.item, count * smelted.count.max(1))?;
-                if drop_xp {
-                    t.out.xp += f64::from(smelted.xp) * f64::from(count);
-                }
-                any = true;
-            }
-            t.out.drops = drops;
-            t.out.drops_changed |= any;
-            Ok(any)
-        })
+        let xp = args.bool("drop_xp", true);
+        run(move |t| t.change_drops(DropOp::Smelt { xp }))
     });
 }
 
@@ -202,40 +188,20 @@ fn loot(engine: &Engine) {
         let fortune = args.has("fortune").then(|| args.num("fortune", 0.0));
         let multiplier = args.num("multiplier", if fortune.is_some() { 1.0 } else { 2.0 });
         let node = args.node("on_items");
-        let only = args.compiler.items(args.at, node);
+        let only = Arc::new(args.compiler.items(args.at, node));
         run(move |t| {
             let factor = multiplier.eval(t).clamp(0.0, 64.0);
             let level = fortune.as_ref().map_or(0, |f| ticks(f.eval(t)).clamp(0, 255));
-            let mut any = false;
-            let mut extra = Vec::new();
-            for stack in &t.out.drops {
-                if stack.is_empty() || !(only.is_empty() || only.matches(stack.handle())) {
-                    continue;
-                }
-                let count = f64::from(stack.count()?);
-                // As the fortune enchantment does it: 0 to level + 1, of which the lowest two
-                // mean no bonus.
-                let bonus = if level > 0 {
-                    let roll = util::random_index(usize::try_from(level).unwrap_or(0) + 2);
-                    1 + i32::try_from(roll).unwrap_or(1).saturating_sub(1).max(0)
-                } else {
-                    1
-                };
-                let total = util::round_random(count * factor * f64::from(bonus)).clamp(0, 6400);
-                any |= total != util::round_random(count);
-                let mut left = u32::try_from(total).unwrap_or(0);
-                stack.set_count(left.min(64))?;
-                left = left.saturating_sub(64);
-                while left > 0 {
-                    let more = stack.try_clone()?;
-                    more.set_count(left.min(64))?;
-                    left = left.saturating_sub(64);
-                    extra.push(more);
-                }
-            }
-            t.out.drops_changed |= any;
-            t.out.drops.append(&mut extra);
-            Ok(any)
+            // As the fortune enchantment does it: 0 to level + 1, of which the lowest two
+            // mean no bonus.
+            let bonus = if level > 0 {
+                let roll = util::random_index(usize::try_from(level).unwrap_or(0) + 2);
+                1 + i32::try_from(roll).unwrap_or(1).saturating_sub(1).max(0)
+            } else {
+                1
+            };
+            let (factor, draw) = (factor * f64::from(bonus), util::random());
+            t.change_drops(DropOp::Multiply { factor, draw, only: Arc::clone(&only) })
         })
     });
     engine.register_effect("drop_random_item", |args| {
@@ -258,9 +224,7 @@ fn loot(engine: &Engine) {
             };
             // Together with the drops of the event, or on the ground.
             if matches!(t.data.kind, TriggerKind::BlockItemDrop | TriggerKind::EntityItemDrop) {
-                t.out.drops.push(stack);
-                t.out.drops_changed = true;
-                return Ok(true);
+                return t.change_drops(DropOp::Add(stack));
             }
             let nbt = format!("{{Item:{},PickupDelay:10s}}", stack.to_snbt()?);
             let at = t.location()?;

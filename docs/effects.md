@@ -271,7 +271,7 @@ They change whom or what place an effect is about.
 | `mine_radius` | `radius` (5 at most) | Blocks around the mined one, at most 256 a tick; it stops if the player changes the tool or the world |
 | `drill` | `amount` | Blocks behind the mined one |
 | `replant_crops` | `consume_seeds` = false, `only_fully_grown` = true | Seeds are taken from the drops first, then from the inventory |
-| `telekinesis` | | All drops go into the inventory |
+| `telekinesis` | | The drops move to the player, who picks them up; experience is given directly |
 | `autosmelt` | `drop_xp` = true | Drops come out smelted |
 | `multiply_drops` | `multiplier` = 2 or `fortune`, `on_items` | |
 | `drop_random_item` | `items` | One of the items, all equally likely |
@@ -280,6 +280,20 @@ They change whom or what place an effect is about.
 inventories, the chests of donkeys, mules and llamas), what an enderman holds and everything a block
 with a block entity drops (chests, furnaces, shulker boxes and the like) stays as it is, whatever
 the configuration says. Filters on the drops of a trigger see the loot only.
+
+`autosmelt`, `multiply_drops`, `drop_random_item` and `telekinesis` work on the items in the world,
+right after the block broke or the mob died, so that they also work with drops another plugin
+changed:
+
+* An item another plugin took, removed or kept from appearing stays gone. With a full inventory, or
+  where another plugin forbids picking up, telekinesis leaves the items at the player's feet.
+* Soulshale (up to beta.39) shows a plugin only the drops as they were before another plugin
+  changed them. Filters and the value `%v%` of the two drop triggers count those.
+* Items another plugin *adds* to the drops of a block are not moved by telekinesis; they lie where
+  the block was. Added drops of mobs are moved.
+* Mobs that die on exactly the same spot in the same moment get neither `autosmelt` nor
+  `multiply_drops`, because what they carried cannot be told from their loot.
+* Custom loot of the items module is never smelted or multiplied.
 
 `mine_vein`, `mine_radius` and `drill` also take `check_hardness` = true (nothing harder than the
 mined block), `disable_on_sneak` = false and `blacklisted_blocks`. The blocks break as if the player

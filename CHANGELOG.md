@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.6
+
+**Fixes item loss and duplication of drops. Update every server that runs SoulEco.**
+
+Fixed:
+
+* Custom loot of blocks and mobs was lost when an enchantment or another effect changed the drops,
+  for example Telekinesis or Infernal Touch.
+* Together with a plugin that changes drops, SoulEco threw away what that plugin had added, or
+  brought back what it had taken, so that items existed twice.
+
+Changed:
+
+* The effects on drops now work on the items in the world, one tick after the block broke or the
+  mob died.
+* Telekinesis moves the drops to the player, who picks them up like any other item: a full
+  inventory and plugins that forbid picking up leave them at the player's feet.
+* Linux packages load on glibc 2.28 and later.
+
 ## 0.1.5
 
 New:
