@@ -133,8 +133,11 @@ All of them: [skills](docs/skills.md), [talismans](docs/talismans.md),
 * `alt_click` also runs when another plugin cancelled the click.
 * Soulshale up to beta.39 shows a plugin the drops as they were before another plugin changed
   them. SoulEco therefore works on the items in the world, but Telekinesis does not fetch items
-  another plugin adds to the drops of a block: they lie where the block was. Details:
+  another plugin adds to the drops of a block: they lie where the block was. Filters and the value
+  `%v%` of the two drop triggers count the drops as they were, too. Details:
   [Blocks and drops](docs/effects.md#blocks-and-drops).
+* Mobs that die on exactly the same spot in the same moment get neither `autosmelt` nor
+  `multiply_drops`, because what they carried cannot be told from their loot.
 * Telekinesis lays the drops at the player's feet for the server to pick up: a hopper under them
   or a mob that collects items can be faster.
 * Area mining together with Telekinesis costs noticeably more server time than in 0.1.5. Every
